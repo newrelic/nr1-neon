@@ -9,9 +9,9 @@ import React, {
 
 import {
   EmptyState,
+  InlineMessage,
   nerdlet,
   PlatformStateContext,
-  SectionMessage,
   Toast,
   useAccountsQuery,
   useAccountStorageMutation,
@@ -108,6 +108,7 @@ const NexusNerdlet = () => {
 
   const favorites = useMemo(() => userPrefs?.favoriteBoards || {}, [userPrefs]);
   const defaultBoardId = userPrefs?.defaultBoardId || null;
+  const issuesRowStyle = userPrefs?.issuesRowStyle || 'default';
   const defaultBoardTitle = useMemo(() => {
     if (!defaultBoardId) return null;
     const match = normalizeBoards(boardsData).find(
@@ -488,6 +489,17 @@ const NexusNerdlet = () => {
     [userPrefs, writeUserPrefs]
   );
 
+  const setIssuesRowStyle = useCallback(
+    async (style) => {
+      const { error } = await writeUserPrefs({
+        ...USER_PREFS_STORE,
+        document: { ...(userPrefs || {}), issuesRowStyle: style },
+      });
+      return { error };
+    },
+    [userPrefs, writeUserPrefs]
+  );
+
   const switchToNeon = useCallback(
     () => navigation.openNerdlet({ id: 'neon-nerdlet' }),
     []
@@ -503,15 +515,21 @@ const NexusNerdlet = () => {
   );
 
   const nexusBanner = !userPrefsLoading && !userPrefs?.nexusBannerDismissed && (
-    <SectionMessage
-      title="Welcome to Nexus."
-      description="Prefer the original Neon experience? You can switch back at any time."
-      type={SectionMessage.TYPE.INFO}
-      actions={[
-        { label: 'Switch to Neon', onClick: switchToNeon },
-        { label: 'Do not show again', onClick: dismissNexusBanner },
-      ]}
-    />
+    <div className="nexus-banner">
+      <InlineMessage
+        type={InlineMessage.TYPE.INFO}
+        label="Neon is now Nexus. Prefer the original experience?"
+        action={{ label: 'Switch to Neon', onClick: switchToNeon }}
+      />
+      <a
+        className="nexus-banner-dismiss"
+        role="button"
+        tabIndex={0}
+        onClick={dismissNexusBanner}
+      >
+        Do not show again
+      </a>
+    </div>
   );
 
   if (isAcctsLoading)
@@ -538,6 +556,8 @@ const NexusNerdlet = () => {
           defaultBoardId={defaultBoardId}
           defaultBoardTitle={defaultBoardTitle}
           onSetDefaultBoard={setDefaultBoardId}
+          issuesRowStyle={issuesRowStyle}
+          onSetIssuesRowStyle={setIssuesRowStyle}
         />
       ) : (
         <BoardsList

@@ -21,6 +21,7 @@ const WorkloadGrid = ({
   workloads,
   issuesLoading = false,
   hideUnacknowledged = false,
+  issuesVariant,
   tagsByGuid = {},
   teamEntitiesByGuid = {},
   kpisByGuid = {},
@@ -111,6 +112,7 @@ const WorkloadGrid = ({
                 issuesCount={issuesCount}
                 unacknowledgedCount={unacknowledgedCount}
                 hideUnacknowledged={hideUnacknowledged}
+                issuesVariant={issuesVariant}
                 issues={issues}
                 issuesLoading={issuesLoading}
                 kpis={kpisByGuid?.[workload.guid] ?? []}
@@ -138,6 +140,7 @@ WorkloadGrid.propTypes = {
   workloads: PropTypes.array,
   issuesLoading: PropTypes.bool,
   hideUnacknowledged: PropTypes.bool,
+  issuesVariant: PropTypes.oneOf(['solid']),
   tagsByGuid: PropTypes.object,
   teamEntitiesByGuid: PropTypes.object,
   // Map of workload guid -> array of KPI definitions to render on that card.

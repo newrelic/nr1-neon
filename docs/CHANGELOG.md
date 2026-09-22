@@ -1,3 +1,25 @@
+## [1.3.4](https://github.com/newrelic/nr1-neon/compare/v1.3.3...v1.3.4) (2026-09-21)
+
+
+### Bug Fixes
+
+* issue with warning entity causing a crash ([38160d7](https://github.com/newrelic/nr1-neon/commit/38160d757374a297bc88ba961611827a0f4ff25f))
+
+## [1.3.3](https://github.com/newrelic/nr1-neon/compare/v1.3.2...v1.3.3) (2026-09-18)
+
+
+### Bug Fixes
+
+* further styling fixes; additional settings included selectable from settings modal ([b56e11b](https://github.com/newrelic/nr1-neon/commit/b56e11b572900abcde4bc59191ca2f319b2e83ec))
+* update to the issues button on the cards ([73fef92](https://github.com/newrelic/nr1-neon/commit/73fef92436909bc44bca9df2324ad4d260c0ab95))
+
+## [1.3.2](https://github.com/newrelic/nr1-neon/compare/v1.3.1...v1.3.2) (2026-09-17)
+
+
+### Bug Fixes
+
+* move the neon switcher banner to the bottom ([4097638](https://github.com/newrelic/nr1-neon/commit/40976385fa1bd1de9487e0196f036e5e636b6913))
+
 ## [1.3.1](https://github.com/newrelic/nr1-neon/compare/v1.3.0...v1.3.1) (2026-09-09)
 
 
