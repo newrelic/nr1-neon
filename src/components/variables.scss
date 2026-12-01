@@ -1,19 +1,38 @@
-$txt-color: #fafbfb;
+// Status colors, taken from the NR1 attention palette (light mode). The
+// --nrds--* name each value comes from is noted alongside. Roles per status:
+//   $status-X          base: stripes, dots, active-filter borders
+//   $status-X-fill     solid fills (solid issues button, count badges)
+//   $status-X-on-fill  text on the solid fill
+//   $status-X-bg       badge / tinted background
+//   $status-X-text     text and icons, on the tinted background or on white
+$status-critical:         #ED070C; // background--attention--critical
+$status-critical-fill:    #ED070C; // background--attention--critical
+$status-critical-on-fill: #FFFFFF; // text--notification
+$status-critical-bg:      #FEE1E2; // background--attention--critical--mid-contrast
+$status-critical-text:    #B00F0A; // text--attention--critical
 
-$bg-critical: #f5554b;
-$bg-warning: #ffd23d;
-$bg-success: #01a76a;
-$bg-unknown: #9ea5a9;
+$status-warning:          #FFD600; // background--attention--warning
+$status-warning-fill:     #FFD600; // background--attention--warning
+$status-warning-on-fill:  #293338; // text--notification--inverted
+$status-warning-bg:       #FDF2C4; // background--attention--warning--mid-contrast
+$status-warning-text:     #8E6806; // text--attention--warning
 
-$status-critical: #F5554B;
-$status-warning:  #FFD23D;
-$status-success:  #01A76A;
-$status-unknown:  #9EA5A9;
+$status-success:          #07AB4C; // background--attention--status--operational
+$status-success-fill:     #018756; // background--attention--success
+$status-success-on-fill:  #FFFFFF; // text--notification
+$status-success-bg:       #D9F6DB; // background--attention--success--mid-contrast
+$status-success-text:     #017952; // text--attention--success
 
-$status-critical-bg: #FDE8E6;
-$status-warning-bg:  #FFF8DF;
-$status-success-bg:  #E6F6EF;
-$status-unknown-bg:  #EEF0F1;
+// Medium issue priority, between critical and high (warning).
+$status-severe:           #FF8D30; // background--attention--severe
+$status-severe-bg:        #FCDEC5; // background--attention--severe--mid-contrast
+$status-severe-text:      #A14E02; // text--attention--severe
+
+$status-unknown:          #9EA5A9; // background--attention--status--unknown
+$status-unknown-fill:     #9EA5A9; // background--attention--status--unknown
+$status-unknown-on-fill:  #FFFFFF;
+$status-unknown-bg:       rgba(55, 79, 87, 0.1); // background--attention--neutral--mid-contrast
+$status-unknown-text:     #535E65; // text--attention--neutral
 
 $accent-nav:         #6366F1;
 $accent-nav-bg:      #EEF2FF;

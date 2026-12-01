@@ -133,19 +133,19 @@
       }
 
       &.critical {
-        color: $status-critical;
+        color: $status-critical-text;
         background: $status-critical-bg;
       }
       &.warning {
-        color: #8A6D00;
+        color: $status-warning-text;
         background: $status-warning-bg;
       }
       &.success {
-        color: $status-success;
+        color: $status-success-text;
         background: $status-success-bg;
       }
       &.unknown {
-        color: #475059;
+        color: $status-unknown-text;
         background: $status-unknown-bg;
       }
       &.no-data {
