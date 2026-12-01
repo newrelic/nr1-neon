@@ -59,8 +59,8 @@
       color: #8E99A4;
       cursor: help;
 
-      &.up { color: $status-success; }
-      &.down { color: $status-critical; }
+      &.up { color: $status-success-text; }
+      &.down { color: $status-critical-text; }
     }
   }
 }

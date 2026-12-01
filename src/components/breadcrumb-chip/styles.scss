@@ -103,12 +103,12 @@
       letter-spacing: 0;
 
       &.critical {
-        background: $status-critical;
-        color: #FFFFFF;
+        background: $status-critical-fill;
+        color: $status-critical-on-fill;
       }
       &.warning {
-        background: $status-warning;
-        color: #5A4500;
+        background: $status-warning-fill;
+        color: $status-warning-on-fill;
       }
     }
   }
