@@ -123,6 +123,15 @@
       min-width: 0;
     }
 
+    // Compact threshold summary, e.g. "↑ 1 / 5" (warning / critical).
+    .kpi-def-thresholds {
+      flex-shrink: 0;
+      font-size: 10.5px;
+      color: #6b7682;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
     .kpi-def-actions {
       flex-shrink: 0;
       display: flex;
@@ -170,6 +179,141 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: #6b7682;
+    }
+
+    .field-help {
+      font-size: 11px;
+      color: #6b7682;
+    }
+
+    .thresholds {
+      .optional {
+        font-weight: 400;
+        text-transform: none;
+        letter-spacing: 0;
+      }
+
+      .threshold-box {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 12px;
+        border: 1px solid #e3e6e8;
+        border-radius: 4px;
+      }
+
+      .threshold-direction {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      // Segmented control: a gray track with the selected option raised on a
+      // white chip. Options reset the native button border/background
+      // explicitly — u-unstyledButton doesn't.
+      .segmented {
+        display: inline-flex;
+        width: fit-content;
+        gap: 2px;
+        padding: 2px;
+        border-radius: 4px;
+        background: #eef0f1;
+
+        .segmented-option {
+          margin: 0;
+          padding: 5px 12px;
+          border: none;
+          border-radius: 3px;
+          background: transparent;
+          font-family: inherit;
+          font-size: 12px;
+          font-weight: 500;
+          line-height: 1.4;
+          color: #6b7682;
+          cursor: pointer;
+          transition: background 120ms ease-out, color 120ms ease-out;
+
+          &:hover {
+            color: #1d252c;
+          }
+          &.is-selected {
+            color: #1d252c;
+            font-weight: 600;
+            background: #ffffff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.16);
+          }
+          &:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(15, 122, 229, 0.35);
+          }
+        }
+      }
+
+      .threshold-grid {
+        display: grid;
+        grid-template-columns: 96px 1fr;
+        gap: 8px 12px;
+        align-items: center;
+      }
+
+      .threshold-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #1d252c;
+
+        &.warning {
+          color: $threshold-warning-text;
+
+          // nr1 Icon draws in currentColor; give it the warning yellow.
+          > :first-child {
+            color: $threshold-warning-fill;
+          }
+        }
+        &.critical {
+          color: $threshold-critical-text;
+        }
+      }
+
+      .threshold-input {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        // Plain input (the grid's left column is its label), styled after the
+        // nr1 TextField used for the KPI label above.
+        input {
+          width: 120px;
+          height: 32px;
+          padding: 0 8px;
+          border: 1px solid transparent;
+          border-radius: 4px;
+          background: #eef0f1;
+          font-family: inherit;
+          font-size: 14px;
+          color: #1d252c;
+          font-variant-numeric: tabular-nums;
+
+          &::placeholder {
+            color: #8e99a4;
+          }
+          &:focus {
+            outline: none;
+            border-color: #0f7ae5;
+            background: #ffffff;
+          }
+          &[aria-invalid='true'] {
+            border-color: $threshold-critical-text;
+          }
+        }
+      }
+
+      .threshold-error {
+        font-size: 11px;
+        color: $threshold-critical-text;
+      }
     }
 
     .preview {

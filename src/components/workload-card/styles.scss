@@ -233,6 +233,31 @@
         background: #e8eaec;
         color: #2a3135;
       }
+
+      // Count of hidden KPIs breaching thresholds, in the worst severity.
+      .breach-count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 14px;
+        height: 14px;
+        margin-left: 4px;
+        padding: 0 4px;
+        border-radius: 999px;
+        font-size: 9.5px;
+        font-weight: 700;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+
+        &.critical {
+          color: $threshold-on-critical-fill;
+          background: $threshold-critical-fill;
+        }
+        &.warning {
+          color: $threshold-on-warning-fill;
+          background: $threshold-warning-fill;
+        }
+      }
       &:focus-visible {
         outline: none;
         box-shadow: 0 0 0 2px rgba(15, 122, 229, 0.25);

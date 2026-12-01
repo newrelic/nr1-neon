@@ -8,12 +8,48 @@
   gap: 2px;
   min-width: 0;
 
+  .label-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
   .label {
+    min-width: 0;
     font-size: 12px;
     color: #6b7682;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .severity-chip {
+    flex-shrink: 0;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    line-height: 1.5;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    &.warning {
+      color: $threshold-warning-text;
+      background: $threshold-warning-bg;
+    }
+    &.critical {
+      color: $threshold-critical-text;
+      background: $threshold-critical-bg;
+    }
+  }
+
+  &.warning .value-row .value {
+    color: $threshold-warning-text;
+  }
+  &.critical .value-row .value {
+    color: $threshold-critical-text;
   }
 
   .value-row {
@@ -63,13 +99,14 @@
         line-height: 1.5;
       }
 
-      &.up {
+      // Tone (good/bad), not raw direction, picks the color.
+      &.good {
         color: $status-success;
         .pill {
           background: $status-success-bg;
         }
       }
-      &.down {
+      &.bad {
         color: $status-critical;
         .pill {
           background: $status-critical-bg;

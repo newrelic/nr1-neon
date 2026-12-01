@@ -49,6 +49,39 @@
         color: #6B7682;
         margin-left: 2px;
       }
+
+      // Breached threshold: the value becomes a tinted pill with a status icon.
+      // The negative margin keeps the number aligned with un-breached rows.
+      &.warning,
+      &.critical {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 6px;
+        margin: -3px -6px -3px 0;
+        border-radius: 4px;
+        cursor: help;
+
+        .unit {
+          color: inherit;
+          opacity: 0.75;
+        }
+      }
+      &.warning {
+        color: $threshold-warning-text;
+        background: $threshold-warning-bg;
+
+        .severity-icon { color: $threshold-warning-fill; }
+      }
+      &.critical {
+        color: $threshold-critical-text;
+        background: $threshold-critical-bg;
+      }
+
+      .severity-icon {
+        display: inline-flex;
+        align-items: center;
+      }
     }
 
     .delta {
@@ -62,8 +95,10 @@
       color: #8E99A4;
       cursor: help;
 
-      &.up { color: $status-success; }
-      &.down { color: $status-critical; }
+      // Tone (good/bad), not raw direction, picks the color — a KPI where
+      // higher is worse shows a rise in red.
+      &.good { color: $status-success; }
+      &.bad { color: $status-critical; }
     }
   }
 }

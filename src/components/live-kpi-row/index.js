@@ -9,7 +9,16 @@ import { useKpiValue } from '../../hooks';
 const LiveKpiRow = ({ def = {} }) => {
   const { value, compareValue } = useKpiValue(def);
   // formatValue renders null as "—", covering skip/loading/error/no-data.
-  return <KpiRow kpi={{ label: def.label, value, compareValue }} />;
+  return (
+    <KpiRow
+      kpi={{
+        label: def.label,
+        value,
+        compareValue,
+        thresholds: def.thresholds,
+      }}
+    />
+  );
 };
 
 LiveKpiRow.propTypes = {
@@ -18,6 +27,7 @@ LiveKpiRow.propTypes = {
     label: PropTypes.string,
     accountId: PropTypes.number,
     query: PropTypes.string,
+    thresholds: PropTypes.object,
   }),
 };
 

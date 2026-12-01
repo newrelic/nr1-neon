@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 
 import {
@@ -13,6 +13,7 @@ import {
 import IssuesButton from '../issues-button';
 import LiveKpiRow from '../live-kpi-row';
 import KpiChart from '../kpi-chart';
+import KpiSeverityProbe from './kpi-severity-probe';
 import TeamBadges from '../team-badges';
 import { WORKLOAD_STATUSES } from '../../constants';
 
@@ -72,6 +73,27 @@ const WorkloadCard = ({
   );
   const showHero = !!heroKpi && isVisible(heroKpi);
   const visibleRows = rowKpis.filter(isVisible);
+  // KPIs hidden by collapse still run (via probes) so a threshold breach on one
+  // surfaces as a count badge on the Expand pill.
+  const hiddenKpis = (kpis || []).filter((k) => !isVisible(k));
+  const [hiddenSeverities, setHiddenSeverities] = useState({});
+  const reportSeverity = useCallback((key, severity) => {
+    setHiddenSeverities((prev) => {
+      if ((prev[key] ?? null) === severity) return prev;
+      const next = { ...prev };
+      if (severity) next[key] = severity;
+      else delete next[key];
+      return next;
+    });
+  }, []);
+  const hiddenBreaches = hiddenKpis
+    .map((k) => hiddenSeverities[k.id ?? k.label])
+    .filter(Boolean);
+  const hiddenBreachSeverity = hiddenBreaches.includes('critical')
+    ? 'critical'
+    : hiddenBreaches.length > 0
+    ? 'warning'
+    : null;
   // Collapse is meaningful only when something isn't pinned (so it can hide).
   const hasCollapsible = useMemo(
     () => (kpis || []).some((k) => !pinnedSet.has(k.id)),
@@ -241,9 +263,27 @@ const WorkloadCard = ({
             }}
           >
             {collapsed ? 'Expand' : 'Collapse'}
+            {collapsed && hiddenBreachSeverity && (
+              <span
+                className={`breach-count ${hiddenBreachSeverity}`}
+                title={`${hiddenBreaches.length} hidden ${
+                  hiddenBreaches.length === 1 ? 'KPI is' : 'KPIs are'
+                } breaching thresholds`}
+              >
+                {hiddenBreaches.length}
+              </span>
+            )}
           </button>
         </div>
       )}
+
+      {hiddenKpis.map((kpi, i) => (
+        <KpiSeverityProbe
+          key={kpi.id ?? kpi.label ?? i}
+          def={kpi}
+          onSeverity={reportSeverity}
+        />
+      ))}
     </div>
   );
 };
@@ -265,6 +305,8 @@ WorkloadCard.propTypes = {
       label: PropTypes.string,
       accountId: PropTypes.number,
       query: PropTypes.string,
+      // Optional { direction, warning, critical }; breaches highlight the KPI.
+      thresholds: PropTypes.object,
     })
   ),
   // Id of the KPI to feature as the big-number hero (KpiChart).

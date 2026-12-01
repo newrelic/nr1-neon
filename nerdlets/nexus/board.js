@@ -180,6 +180,7 @@ const Board = ({
           label: k.label,
           accountId: k.accountId,
           query: k.query,
+          ...(k.thresholds ? { thresholds: k.thresholds } : {}),
         };
       });
 

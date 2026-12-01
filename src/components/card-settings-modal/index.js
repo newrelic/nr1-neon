@@ -11,13 +11,24 @@ import { generateId } from '../../utils';
 // Stable serialization of a KPI list for dirty-checking (order-sensitive).
 const serializeKpis = (list) =>
   JSON.stringify(
-    (list || []).map(({ id, label, accountId, query }) => ({
+    (list || []).map(({ id, label, accountId, query, thresholds }) => ({
       id,
       label,
       accountId,
       query,
+      thresholds: thresholds ?? null,
     }))
   );
+
+// "↑ 1 / 5": direction arrow then warning / critical, "–" for an unset limit.
+const summarizeThresholds = (thresholds) => {
+  if (!thresholds) return null;
+  const { direction, warning, critical } = thresholds;
+  const fmt = (n) => (typeof n === 'number' ? String(n) : '–');
+  return `${direction === 'below' ? '↓' : '↑'} ${fmt(warning)} / ${fmt(
+    critical
+  )}`;
+};
 
 // Order-insensitive serialization of the pinned-id set for dirty-checking.
 const serializePins = (ids) => JSON.stringify([...(ids || [])].sort());
@@ -242,6 +253,14 @@ const CardSettingsModal = ({
                       <div className="kpi-def-preview kpi-list">
                         <LiveKpiRow def={kpi} />
                       </div>
+                      {kpi.thresholds && (
+                        <span
+                          className="kpi-def-thresholds"
+                          title="Thresholds (warning / critical)"
+                        >
+                          {summarizeThresholds(kpi.thresholds)}
+                        </span>
+                      )}
                       <div className="kpi-def-actions">
                         <Button
                           className={

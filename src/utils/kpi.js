@@ -24,6 +24,68 @@ export const computeDelta = (value, compareValue) => {
   };
 };
 
+export const THRESHOLD_DIRECTIONS = {
+  ABOVE: 'above', // higher is worse (error rate, latency)
+  BELOW: 'below', // lower is worse (apdex, success rate)
+};
+
+const isFiniteNumber = (n) => typeof n === 'number' && Number.isFinite(n);
+
+// Severity of `value` against a KPI's optional thresholds
+// ({ direction, warning, critical }). A threshold is breached when the value
+// meets or crosses it (>= for 'above', <= for 'below'); critical wins over
+// warning. Returns 'critical' | 'warning' | null.
+export const evaluateThreshold = (value, thresholds) => {
+  if (!isFiniteNumber(value) || !thresholds) return null;
+  const {
+    direction = THRESHOLD_DIRECTIONS.ABOVE,
+    warning,
+    critical,
+  } = thresholds;
+  const crossed = (limit) =>
+    isFiniteNumber(limit) &&
+    (direction === THRESHOLD_DIRECTIONS.BELOW
+      ? value <= limit
+      : value >= limit);
+  if (crossed(critical)) return 'critical';
+  if (crossed(warning)) return 'warning';
+  return null;
+};
+
+// Error message when both thresholds are set but ordered against the
+// direction (e.g. critical below warning while higher is worse), else null.
+export const validateThresholds = ({ direction, warning, critical } = {}) => {
+  if (!isFiniteNumber(warning) || !isFiniteNumber(critical)) return null;
+  if (direction === THRESHOLD_DIRECTIONS.BELOW) {
+    return critical > warning
+      ? 'When lower is worse, the critical threshold should be lower than the warning threshold.'
+      : null;
+  }
+  return critical < warning
+    ? 'When higher is worse, the critical threshold should be higher than the warning threshold.'
+    : null;
+};
+
+const thresholdNumberFormatter = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 6,
+});
+
+// Comparator + limit for the breached severity, e.g. "≥ 5". Used in tooltips
+// and the hero chip.
+export const describeThreshold = (severity, thresholds) => {
+  const limit = thresholds?.[severity];
+  if (!isFiniteNumber(limit)) return '';
+  const op = thresholds.direction === THRESHOLD_DIRECTIONS.BELOW ? '≤' : '≥';
+  return `${op} ${thresholdNumberFormatter.format(limit)}`;
+};
+
+// Whether a delta direction ('up' | 'down') is good or bad news. KPIs whose
+// thresholds say higher is worse invert the default (up = good).
+export const deltaTone = (direction, thresholds) => {
+  const higherIsWorse = thresholds?.direction === THRESHOLD_DIRECTIONS.ABOVE;
+  return (direction === 'up') !== higherIsWorse ? 'good' : 'bad';
+};
+
 export const formatValue = (value, kpi = {}) => {
   if (value === null || value === undefined || Number.isNaN(value)) return '—';
 

@@ -15,6 +15,18 @@ $status-warning-bg:  #FFF8DF;
 $status-success-bg:  #E6F6EF;
 $status-unknown-bg:  #EEF0F1;
 
+// KPI threshold highlights, taken from the NR1 attention palette (light mode).
+// Warning text borrows the "severe" text color: NR's warning text (#8E6806)
+// reads brown next to the yellow, while severe reads as a warm orange.
+$threshold-critical-text:     #B00F0A; // text--attention--critical
+$threshold-critical-bg:       #FEE1E2; // background--attention--critical--mid-contrast
+$threshold-critical-fill:     #ED070C; // background--attention--critical
+$threshold-on-critical-fill:  #FFFFFF; // text--notification
+$threshold-warning-text:      #A14E02; // text--attention--severe
+$threshold-warning-bg:        #FDF2C4; // background--attention--warning--mid-contrast
+$threshold-warning-fill:      #FFD600; // background--attention--warning (also icons)
+$threshold-on-warning-fill:   #293338; // text--notification--inverted
+
 $accent-nav:         #6366F1;
 $accent-nav-bg:      #EEF2FF;
 $accent-nav-bg-hov:  #E2E7FF;
