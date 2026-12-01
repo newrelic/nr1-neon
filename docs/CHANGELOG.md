@@ -1,3 +1,10 @@
+## [1.4.1](https://github.com/newrelic/nr1-neon/compare/v1.4.0...v1.4.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* use NR1 attention palette for status colors ([7fffd1d](https://github.com/newrelic/nr1-neon/commit/7fffd1db8543e9e9341b20ad928e531cee8a0819))
+
 # [1.4.0](https://github.com/newrelic/nr1-neon/compare/v1.3.5...v1.4.0) (2026-10-20)
 
 
