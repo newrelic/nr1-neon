@@ -8,4 +8,8 @@ const FilterBar = ({ onChange, options }) =>
   });
 FilterBar.displayName = 'FilterBar';
 
-module.exports = { FilterBar };
+const NrqlEditor = ({ query }) =>
+  React.createElement('div', { 'data-testid': 'nr-labs-NrqlEditor' }, query);
+NrqlEditor.displayName = 'NrqlEditor';
+
+module.exports = { FilterBar, NrqlEditor };

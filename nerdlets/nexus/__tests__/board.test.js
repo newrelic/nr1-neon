@@ -147,13 +147,39 @@ describe('Board', () => {
     expect(screen.getByText('Web')).toBeInTheDocument();
   });
 
-  it('configures the header title, Nexus parent and Refresh/Workloads/Settings buttons', () => {
+  it('reads a legacy single hero id (pre multi-hero boards) as one hero', () => {
+    setHookDefaults({
+      useDataManager: {
+        data: [
+          { guid: 'wl-1', name: 'API', status: 'OPERATIONAL', children: [] },
+        ],
+      },
+    });
+    setBoardDoc({
+      id: 'b-1',
+      title: 'My Board',
+      start: [],
+      kpis: {
+        k1: { id: 'k1', label: 'Error rate', accountId: 42, query: 'SELECT 1' },
+        k2: { id: 'k2', label: 'Throughput', accountId: 42, query: 'SELECT 2' },
+      },
+      cardKpis: { 'wl-1': ['k1', 'k2'] },
+      cardHeroKpis: { 'wl-1': 'k1' },
+      cardPinnedKpis: { 'wl-1': ['k1'] },
+    });
+    const { container } = renderBoard();
+    const heroes = container.querySelectorAll('.hero-kpi .hero-label');
+    expect([...heroes].map((el) => el.textContent)).toEqual(['Error rate']);
+  });
+
+  it('configures the header title, Nexus parent and Refresh/Expand/Workloads/Settings buttons', () => {
     renderBoard();
     const cfg = nr1.nerdlet.setConfig.mock.calls.slice(-1)[0][0];
     expect(cfg.headerTitle).toBe('My Board');
     expect(cfg.headerParentTitle).toBe('Nexus');
     expect(cfg.actionControlButtons.map((b) => b.label)).toEqual([
       'Refresh',
+      'Expand all',
       'Workloads',
       'Settings',
     ]);

@@ -1,12 +1,21 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 
-import { Icon, Spinner } from 'nr1';
+import {
+  Button,
+  Icon,
+  Popover,
+  PopoverBody,
+  PopoverTrigger,
+  Spinner,
+} from 'nr1';
 
 import IssuesButton from '../issues-button';
-import KpiRow from '../kpi-row';
+import LiveKpiRow from '../live-kpi-row';
+import HeroKpis from '../hero-kpis';
+import KpiSeverityProbe from './kpi-severity-probe';
 import TeamBadges from '../team-badges';
-import { WORKLOAD_STATUSES } from '../../constants';
+import { MAX_HERO_KPIS, WORKLOAD_STATUSES } from '../../constants';
 
 const WorkloadCard = ({
   name,
@@ -18,7 +27,10 @@ const WorkloadCard = ({
   issuesLoading,
   issuesVariant,
   kpis,
-  kpisDefaultExpanded = true,
+  heroKpiIds,
+  pinnedKpiIds,
+  allExpanded = false,
+  expandToken = 0,
   tags,
   teamEntitiesByGuid = {},
   isUnclickable = false,
@@ -26,14 +38,68 @@ const WorkloadCard = ({
   onClick,
   onIssuesClick,
   onTeamClick,
+  onEdit,
 }) => {
   const isStatusKnown = !!status && status !== WORKLOAD_STATUSES.UNKNOWN;
   // Card is "no data" if it can't be drilled into AND we don't have a status
   // for it either. With known status, we still mute the card but keep the
   // real status badge so users see useful info.
   const showNoDataBadge = isUnclickable && !isStatusKnown;
-  const [kpisExpanded, setKpisExpanded] = useState(kpisDefaultExpanded);
+  // Collapsed hides every non-pinned KPI row; the hero and pinned KPIs always
+  // show. Cards start collapsed and are toggled from the floating bottom bar.
+  const [collapsed, setCollapsed] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
   const hasKpis = useMemo(() => Array.isArray(kpis) && kpis.length > 0, [kpis]);
+
+  // Board-level "Expand all" / "Collapse all" broadcasts via a bumped token; the
+  // guard keeps the initial mount on the collapsed default.
+  useEffect(() => {
+    if (expandToken > 0) setCollapsed(!allExpanded);
+  }, [expandToken, allExpanded]);
+
+  // A KPI shows when expanded, or when collapsed only if it's pinned. Heroes
+  // (up to three) are featured as big numbers on top, in KPI-list order, and
+  // excluded from the rows, but they follow the same collapse/pin rule.
+  const pinnedSet = useMemo(() => new Set(pinnedKpiIds || []), [pinnedKpiIds]);
+  const isVisible = (k) => !collapsed || pinnedSet.has(k.id);
+  const heroKpis = useMemo(() => {
+    const heroSet = new Set(heroKpiIds || []);
+    return (kpis || [])
+      .filter((k) => heroSet.has(k.id))
+      .slice(0, MAX_HERO_KPIS);
+  }, [kpis, heroKpiIds]);
+  const rowKpis = useMemo(
+    () => (kpis || []).filter((k) => !heroKpis.includes(k)),
+    [kpis, heroKpis]
+  );
+  const visibleHeroes = heroKpis.filter(isVisible);
+  const visibleRows = rowKpis.filter(isVisible);
+  // KPIs hidden by collapse still run (via probes) so a threshold breach on one
+  // surfaces as a count badge on the Expand pill.
+  const hiddenKpis = (kpis || []).filter((k) => !isVisible(k));
+  const [hiddenSeverities, setHiddenSeverities] = useState({});
+  const reportSeverity = useCallback((key, severity) => {
+    setHiddenSeverities((prev) => {
+      if ((prev[key] ?? null) === severity) return prev;
+      const next = { ...prev };
+      if (severity) next[key] = severity;
+      else delete next[key];
+      return next;
+    });
+  }, []);
+  const hiddenBreaches = hiddenKpis
+    .map((k) => hiddenSeverities[k.id ?? k.label])
+    .filter(Boolean);
+  const hiddenBreachSeverity = hiddenBreaches.includes('critical')
+    ? 'critical'
+    : hiddenBreaches.length > 0
+    ? 'warning'
+    : null;
+  // Collapse is meaningful only when something isn't pinned (so it can hide).
+  const hasCollapsible = useMemo(
+    () => (kpis || []).some((k) => !pinnedSet.has(k.id)),
+    [kpis, pinnedSet]
+  );
 
   const statusClass = useMemo(() => {
     if (status === WORKLOAD_STATUSES.OPERATIONAL) return 'success';
@@ -84,9 +150,13 @@ const WorkloadCard = ({
     );
   }
 
-  const handleKpiToggleClick = (e) => {
-    e.stopPropagation();
-    setKpisExpanded((prev) => !prev);
+  // Clicks on the header actions menu or the KPI bar shouldn't drill into the
+  // card. We can't stopPropagation on the menu wrapper — that would also swallow
+  // the click before Popover's own listeners see it — so guard the drill-in
+  // here instead.
+  const handleCardClick = (e) => {
+    if (e.target.closest?.('.card-actions, .kpi-bar')) return;
+    onClick?.(e);
   };
 
   return (
@@ -94,7 +164,7 @@ const WorkloadCard = ({
       className={`workload-card ${onClick ? 'clickable' : ''} ${statusClass}${
         isUnclickable ? ' no-data' : ''
       }`}
-      onClick={onClick}
+      onClick={onClick ? handleCardClick : undefined}
       title={
         isUnclickable
           ? showNoDataBadge
@@ -107,6 +177,43 @@ const WorkloadCard = ({
         <h3 className="name" title={name}>
           {name}
         </h3>
+        {onEdit && (
+          <div className="card-actions">
+            <Popover
+              opened={menuOpen}
+              onChange={(_evt, opened) => setMenuOpen(opened)}
+            >
+              <PopoverTrigger>
+                <Button
+                  type={Button.TYPE.PLAIN}
+                  sizeType={Button.SIZE_TYPE.SMALL}
+                  iconType={Icon.TYPE.INTERFACE__OPERATIONS__MORE}
+                  ariaLabel="Card actions"
+                  ariaHasPopup="menu"
+                />
+              </PopoverTrigger>
+              <PopoverBody>
+                <div className="card-menu" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="u-unstyledButton card-menu-item"
+                    onClick={(e) => {
+                      // PopoverBody is portaled, but React events still bubble
+                      // through the component tree to the card's drill-in
+                      // handler — stop that here.
+                      e.stopPropagation();
+                      setMenuOpen(false);
+                      onEdit();
+                    }}
+                  >
+                    Edit
+                  </button>
+                </div>
+              </PopoverBody>
+            </Popover>
+          </div>
+        )}
       </div>
 
       <div className="meta">
@@ -131,31 +238,53 @@ const WorkloadCard = ({
 
       <div className="issues">{issuesBlock}</div>
 
-      {hasKpis && (
-        <div className={`kpis ${kpisExpanded ? 'expanded' : ''}`}>
-          <button
-            type="button"
-            className="u-unstyledButton toggle-btn"
-            aria-expanded={kpisExpanded}
-            onClick={handleKpiToggleClick}
-          >
-            <span className="label">
-              Metrics
-              <span className="count">· {kpis.length}</span>
-            </span>
-            <span className="chevron">
-              <Icon type={Icon.TYPE.INTERFACE__CHEVRON__CHEVRON_BOTTOM} />
-            </span>
-          </button>
-          <div className="content">
+      {hasKpis && (visibleHeroes.length > 0 || visibleRows.length > 0) && (
+        <div className="kpis">
+          {visibleHeroes.length > 0 && <HeroKpis defs={visibleHeroes} />}
+          {visibleRows.length > 0 && (
             <div className="kpi-list">
-              {kpis.map((kpi, i) => (
-                <KpiRow key={kpi.label ?? i} kpi={kpi} />
+              {visibleRows.map((kpi, i) => (
+                <LiveKpiRow key={kpi.id ?? kpi.label ?? i} def={kpi} />
               ))}
             </div>
-          </div>
+          )}
         </div>
       )}
+
+      {hasKpis && hasCollapsible && (
+        // While collapsed the "Expand" link stays visible (a hint that more
+        // KPIs exist); while expanded "Collapse" is revealed on hover.
+        <div className={`kpi-bar${collapsed ? ' persistent' : ''}`}>
+          <button
+            type="button"
+            className="u-unstyledButton kpi-bar-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              setCollapsed((prev) => !prev);
+            }}
+          >
+            {collapsed ? 'Expand' : 'Collapse'}
+            {collapsed && hiddenBreachSeverity && (
+              <span
+                className={`breach-count ${hiddenBreachSeverity}`}
+                title={`${hiddenBreaches.length} hidden ${
+                  hiddenBreaches.length === 1 ? 'KPI is' : 'KPIs are'
+                } breaching thresholds`}
+              >
+                {hiddenBreaches.length}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
+
+      {hiddenKpis.map((kpi, i) => (
+        <KpiSeverityProbe
+          key={kpi.id ?? kpi.label ?? i}
+          def={kpi}
+          onSeverity={reportSeverity}
+        />
+      ))}
     </div>
   );
 };
@@ -170,8 +299,25 @@ WorkloadCard.propTypes = {
   issuesLoading: PropTypes.bool,
   // Issues row treatment: default light tile, or 'solid' status-filled bar.
   issuesVariant: PropTypes.oneOf(['solid']),
-  kpis: PropTypes.array,
-  kpisDefaultExpanded: PropTypes.bool,
+  // KPI definitions ({ id, label, accountId, query }); each is run live by LiveKpiRow.
+  kpis: PropTypes.arrayOf(
+    PropTypes.shape({
+      id: PropTypes.string,
+      label: PropTypes.string,
+      accountId: PropTypes.number,
+      query: PropTypes.string,
+      unit: PropTypes.string,
+      // Optional { direction, warning, critical }; breaches highlight the KPI.
+      thresholds: PropTypes.object,
+    })
+  ),
+  // Ids of the KPIs (up to three) featured as big numbers (HeroKpis).
+  heroKpiIds: PropTypes.arrayOf(PropTypes.string),
+  // Ids of KPIs that stay visible even when the card is collapsed.
+  pinnedKpiIds: PropTypes.arrayOf(PropTypes.string),
+  // Board-level expand/collapse broadcast: target state + a bumped token.
+  allExpanded: PropTypes.bool,
+  expandToken: PropTypes.number,
   tags: PropTypes.arrayOf(
     PropTypes.shape({
       key: PropTypes.string,
@@ -186,6 +332,8 @@ WorkloadCard.propTypes = {
   onClick: PropTypes.func,
   onIssuesClick: PropTypes.func,
   onTeamClick: PropTypes.func,
+  // When provided, the header shows an actions (⋯) menu with an Edit item.
+  onEdit: PropTypes.func,
 };
 
 export default WorkloadCard;

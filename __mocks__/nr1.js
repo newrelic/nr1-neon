@@ -166,6 +166,20 @@ const Tooltip = ({ text, opened, children }) =>
   );
 Tooltip.displayName = 'Tooltip';
 
+// Popover/Menu family: render children inline (no portal) so tests can find the
+// trigger and menu items directly.
+const Popover = ({ children }) =>
+  React.createElement('div', { 'data-testid': 'nr1-Popover' }, children);
+Popover.displayName = 'Popover';
+
+const PopoverTrigger = ({ children }) =>
+  React.createElement('div', { 'data-testid': 'nr1-PopoverTrigger' }, children);
+PopoverTrigger.displayName = 'PopoverTrigger';
+
+const PopoverBody = ({ children }) =>
+  React.createElement('div', { 'data-testid': 'nr1-PopoverBody' }, children);
+PopoverBody.displayName = 'PopoverBody';
+
 const TextField = ({ label, value, placeholder, onChange, name, type }) =>
   React.createElement('input', {
     'data-testid': 'nr1-TextField',
@@ -234,19 +248,6 @@ Tabs.displayName = 'Tabs';
 const TabsItem = ({ children }) =>
   React.createElement('div', { 'data-testid': 'nr1-TabsItem' }, children);
 TabsItem.displayName = 'TabsItem';
-
-// --- Popover (renders trigger + body inline so tests can read both) ---
-const Popover = ({ children }) =>
-  React.createElement('div', { 'data-testid': 'nr1-Popover' }, children);
-Popover.displayName = 'Popover';
-
-const PopoverTrigger = ({ children }) =>
-  React.createElement('div', { 'data-testid': 'nr1-PopoverTrigger' }, children);
-PopoverTrigger.displayName = 'PopoverTrigger';
-
-const PopoverBody = ({ children }) =>
-  React.createElement('div', { 'data-testid': 'nr1-PopoverBody' }, children);
-PopoverBody.displayName = 'PopoverBody';
 
 const DataTable = ({ items = [], children, selection, onSelectionChange }) => {
   const kids = React.Children.toArray(children);

@@ -1,0 +1,166 @@
+// Hero KPIs: up to three big numbers side by side. One grid holds every hero,
+// with shared rows for label / value / caption, so the numbers line up even when
+// a label wraps. Each .hero-kpi is `display: contents`; its cells carry the
+// column padding and the divider between columns.
+.hero-kpis {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  row-gap: 2px;
+  // Lets narrow cards tighten three heroes (see the @container rule below).
+  container-type: inline-size;
+
+  .hero-kpi {
+    display: contents;
+
+    > * {
+      min-width: 0;
+      padding: 0 10px;
+      border-left: 1px solid #ebeef0;
+    }
+
+    &:first-child > * {
+      padding-left: 0;
+      border-left: none;
+    }
+
+    &:last-child > * {
+      padding-right: 0;
+    }
+  }
+
+  .hero-label {
+    align-self: end;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #6b7682;
+    // Long labels wrap to two lines, then clamp.
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .hero-value {
+    padding-top: 2px;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: #1d252c;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    .unit {
+      margin-left: 2px;
+      font-size: 15px;
+      font-weight: 500;
+      color: #6b7682;
+    }
+
+    &.warning {
+      color: $status-warning-text;
+    }
+    &.critical {
+      color: $status-critical-text;
+    }
+  }
+
+  &.count-2,
+  &.count-3 {
+    .hero-value {
+      font-size: 22px;
+
+      .unit {
+        font-size: 13px;
+      }
+    }
+  }
+
+  .hero-caption {
+    display: flex;
+    align-items: center;
+    min-height: 19px;
+    font-size: 11px;
+    line-height: 1.3;
+    color: #6b7682;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Threshold caption: a light outline pill (NR regular border) around the state
+  // icon and limit. Text stays muted; only the icon carries color.
+  .hero-caption-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    margin-top: 2px;
+    padding: 1px 6px 1px 4px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgba(55, 79, 87, 0.16);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: help;
+
+    .hero-caption-icon {
+      display: inline-flex;
+      flex-shrink: 0;
+
+      svg {
+        width: 11px;
+        height: 11px;
+      }
+    }
+
+    &.critical .hero-caption-icon {
+      color: $status-critical-text;
+    }
+    &.warning .hero-caption-icon {
+      color: $status-warning-text;
+    }
+    &.ok .hero-caption-icon {
+      color: $status-success-text;
+    }
+  }
+
+  // Delta fallback (no thresholds), toned like the KPI rows.
+  .hero-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    &.good {
+      color: $status-success-text;
+    }
+    &.bad {
+      color: $status-critical-text;
+    }
+  }
+
+  // Narrowest cards (the grid's 280px minimum): three heroes tighten up instead
+  // of truncating their numbers.
+  @container (max-width: 270px) {
+    &.count-3 {
+      .hero-kpi > * {
+        padding: 0 6px;
+      }
+      .hero-kpi:first-child > * {
+        padding-left: 0;
+      }
+      .hero-value {
+        font-size: 19px;
+
+        .unit {
+          font-size: 12px;
+          margin-left: 1px;
+        }
+      }
+    }
+  }
+}

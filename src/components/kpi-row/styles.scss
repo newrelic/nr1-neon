@@ -6,6 +6,10 @@
   padding: 9px 0;
   border-bottom: 1px solid #EBEEF0;
   min-width: 0;
+  // Uniform, tight line-height for every text bit in the row so each sits in a
+  // box equal to its font-size — align-items:center then centers them cleanly
+  // despite the differing font sizes (label 12, value 14, unit/delta 11).
+  line-height: 1;
 
   &:first-child {
     border-top: 1px solid #EBEEF0;
@@ -27,7 +31,7 @@
 
   .metrics {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 8px;
     flex-shrink: 0;
 
@@ -38,13 +42,45 @@
       letter-spacing: -0.02em;
       color: #1D252C;
       font-variant-numeric: tabular-nums;
-      line-height: 1.1;
 
       .unit {
         font-size: 11px;
         font-weight: 500;
         color: #6B7682;
         margin-left: 2px;
+      }
+
+      // Breached threshold: the value becomes a tinted pill with a status icon.
+      // The negative margin keeps the number aligned with un-breached rows.
+      &.warning,
+      &.critical {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 6px;
+        margin: -3px -6px -3px 0;
+        border-radius: 4px;
+        cursor: help;
+
+        .unit {
+          color: inherit;
+          opacity: 0.75;
+        }
+      }
+      &.warning {
+        color: $status-warning-text;
+        background: $status-warning-bg;
+
+        .severity-icon { color: $status-warning-text; }
+      }
+      &.critical {
+        color: $status-critical-text;
+        background: $status-critical-bg;
+      }
+
+      .severity-icon {
+        display: inline-flex;
+        align-items: center;
       }
     }
 
@@ -59,8 +95,10 @@
       color: #8E99A4;
       cursor: help;
 
-      &.up { color: $status-success-text; }
-      &.down { color: $status-critical-text; }
+      // Tone (good/bad), not raw direction, picks the color — a KPI where
+      // higher is worse shows a rise in red.
+      &.good { color: $status-success-text; }
+      &.bad { color: $status-critical-text; }
     }
   }
 }

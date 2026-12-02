@@ -24,9 +24,15 @@ const WorkloadGrid = ({
   issuesVariant,
   tagsByGuid = {},
   teamEntitiesByGuid = {},
+  kpisByGuid = {},
+  kpiHeroByGuid = {},
+  kpiPinnedByGuid = {},
+  allExpanded = false,
+  expandToken = 0,
   onCardClick,
   onIssuesClick,
   onTeamClick,
+  onEditCard,
   animate = true,
   isMinimized,
 }) => {
@@ -90,6 +96,9 @@ const WorkloadGrid = ({
           // tooltip change.
           const isUnclickable = !issuesLoading && !hasChildren;
           const clickable = onCardClick && hasChildren;
+          // KPIs and the edit toolbar are keyed by workload guid; a card
+          // without a guid can't be targeted, so it gets neither.
+          const canEdit = !!onEditCard && !!workload.guid;
           const minimized = !!isMinimized?.(workload);
 
           return (
@@ -111,7 +120,11 @@ const WorkloadGrid = ({
                 issuesVariant={issuesVariant}
                 issues={issues}
                 issuesLoading={issuesLoading}
-                kpis={[]}
+                kpis={kpisByGuid?.[workload.guid] ?? []}
+                heroKpiIds={kpiHeroByGuid?.[workload.guid]}
+                pinnedKpiIds={kpiPinnedByGuid?.[workload.guid]}
+                allExpanded={allExpanded}
+                expandToken={expandToken}
                 tags={tagsByGuid?.[workload.guid]}
                 teamEntitiesByGuid={teamEntitiesByGuid}
                 isUnclickable={isUnclickable}
@@ -119,6 +132,7 @@ const WorkloadGrid = ({
                 onClick={clickable ? () => onCardClick(workload) : undefined}
                 onIssuesClick={() => onIssuesClick?.(workload)}
                 onTeamClick={onTeamClick}
+                onEdit={canEdit ? () => onEditCard(workload) : undefined}
               />
             </div>
           );
@@ -135,9 +149,21 @@ WorkloadGrid.propTypes = {
   issuesVariant: PropTypes.oneOf(['solid']),
   tagsByGuid: PropTypes.object,
   teamEntitiesByGuid: PropTypes.object,
+  // Map of workload guid -> array of KPI definitions to render on that card.
+  kpisByGuid: PropTypes.object,
+  // Map of workload guid -> hero KPI ids (featured as big numbers).
+  kpiHeroByGuid: PropTypes.object,
+  // Map of workload guid -> pinned KPI ids (always shown, even when collapsed).
+  kpiPinnedByGuid: PropTypes.object,
+  // Board-level expand/collapse broadcast: target state + a bumped token.
+  allExpanded: PropTypes.bool,
+  expandToken: PropTypes.number,
   onCardClick: PropTypes.func,
   onIssuesClick: PropTypes.func,
   onTeamClick: PropTypes.func,
+  // When provided, each card with a guid shows a hover toolbar whose Edit
+  // action calls onEditCard(workload).
+  onEditCard: PropTypes.func,
   animate: PropTypes.bool,
   // (workload) => bool — render that workload's card minimized (name only).
   isMinimized: PropTypes.func,

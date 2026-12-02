@@ -3,38 +3,27 @@ import PropTypes from 'prop-types';
 
 import { Icon } from 'nr1';
 
-import { formatValue } from '../../utils';
+import {
+  computeDelta,
+  deltaTone,
+  describeThreshold,
+  evaluateThreshold,
+  formatValue,
+} from '../../utils';
+
+const SEVERITY_LABELS = { warning: 'Warning', critical: 'Critical' };
 
 const KpiRow = ({ kpi = {} }) => {
-  const { label, value, unit, compareValue, compareLabel } = useMemo(
-    () => kpi,
+  const { label, value, unit, compareValue, compareLabel, thresholds } =
+    useMemo(() => kpi, [kpi]);
+
+  const delta = useMemo(() => computeDelta(kpi.value, kpi.compareValue), [kpi]);
+  // Breached thresholds tint the value and add a status icon, so severity is
+  // never conveyed by color alone.
+  const severity = useMemo(
+    () => evaluateThreshold(kpi.value, kpi.thresholds),
     [kpi]
   );
-
-  const delta = useMemo(() => {
-    const { value, compareValue } = kpi;
-    if (
-      typeof compareValue !== 'number' ||
-      typeof value !== 'number' ||
-      compareValue === 0 // guard against division by zero in the percentage calculation below
-    ) {
-      return null;
-    }
-
-    const diff = value - compareValue;
-    const pctChange = (diff / Math.abs(compareValue)) * 100;
-    const direction = diff >= 0 ? 'up' : 'down';
-
-    const absPct = Math.abs(pctChange);
-    const display =
-      absPct >= 100
-        ? `${absPct.toFixed(0)}%`
-        : absPct >= 10
-        ? `${absPct.toFixed(0)}%`
-        : `${absPct.toFixed(1)}%`;
-
-    return { direction, display };
-  }, [kpi]);
 
   return (
     <div className="kpi-row">
@@ -44,7 +33,10 @@ const KpiRow = ({ kpi = {} }) => {
       <span className="metrics">
         {delta && (
           <span
-            className={`delta ${delta.direction}`}
+            className={`delta ${delta.direction} ${deltaTone(
+              delta.direction,
+              thresholds
+            )}`}
             title={
               compareLabel ?? `vs previous: ${formatValue(compareValue, kpi)}`
             }
@@ -61,7 +53,29 @@ const KpiRow = ({ kpi = {} }) => {
             {delta.display}
           </span>
         )}
-        <span className="value">
+        <span
+          className={`value${severity ? ` ${severity}` : ''}`}
+          title={
+            severity
+              ? `${SEVERITY_LABELS[severity]}: ${describeThreshold(
+                  severity,
+                  thresholds,
+                  unit
+                )}`
+              : undefined
+          }
+        >
+          {severity && (
+            <span className="severity-icon">
+              <Icon
+                type={
+                  severity === 'critical'
+                    ? Icon.TYPE.INTERFACE__STATE__CRITICAL__WEIGHT_BOLD
+                    : Icon.TYPE.INTERFACE__STATE__WARNING__WEIGHT_BOLD
+                }
+              />
+            </span>
+          )}
           {formatValue(value, kpi)}
           {unit && <span className="unit">{unit}</span>}
         </span>
@@ -77,6 +91,11 @@ KpiRow.propTypes = {
     unit: PropTypes.string,
     compareValue: PropTypes.number,
     compareLabel: PropTypes.string,
+    thresholds: PropTypes.shape({
+      direction: PropTypes.oneOf(['above', 'below']),
+      warning: PropTypes.number,
+      critical: PropTypes.number,
+    }),
   }),
 };
 

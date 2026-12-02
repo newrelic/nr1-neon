@@ -54,12 +54,18 @@ const WorkloadTriage = ({
   workloads,
   tagsByGuid = {},
   teamEntitiesByGuid = {},
+  kpisByGuid,
+  kpiHeroByGuid,
+  kpiPinnedByGuid,
+  allExpanded,
+  expandToken,
   issuesLoading = false,
   hideUnacknowledged,
   issuesVariant,
   onCardClick,
   onIssuesClick,
   onTeamClick,
+  onEditCard,
 }) => {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState(null);
@@ -192,12 +198,18 @@ const WorkloadTriage = ({
             workloads={visible}
             tagsByGuid={tagsByGuid}
             teamEntitiesByGuid={teamEntitiesByGuid}
+            kpisByGuid={kpisByGuid}
+            kpiHeroByGuid={kpiHeroByGuid}
+            kpiPinnedByGuid={kpiPinnedByGuid}
+            allExpanded={allExpanded}
+            expandToken={expandToken}
             issuesLoading={issuesLoading}
             hideUnacknowledged={hideUnacknowledged}
             issuesVariant={issuesVariant}
             onCardClick={onCardClick}
             onIssuesClick={onIssuesClick}
             onTeamClick={onTeamClick}
+            onEditCard={onEditCard}
             animate={false}
             isMinimized={isMinimized}
           />
@@ -222,12 +234,18 @@ WorkloadTriage.propTypes = {
   workloads: PropTypes.array,
   tagsByGuid: PropTypes.object,
   teamEntitiesByGuid: PropTypes.object,
+  kpisByGuid: PropTypes.object,
+  kpiHeroByGuid: PropTypes.object,
+  kpiPinnedByGuid: PropTypes.object,
+  allExpanded: PropTypes.bool,
+  expandToken: PropTypes.number,
   issuesLoading: PropTypes.bool,
   hideUnacknowledged: PropTypes.bool,
   issuesVariant: PropTypes.oneOf(['solid']),
   onCardClick: PropTypes.func,
   onIssuesClick: PropTypes.func,
   onTeamClick: PropTypes.func,
+  onEditCard: PropTypes.func,
 };
 
 export default WorkloadTriage;
