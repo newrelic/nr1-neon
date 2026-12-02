@@ -1,3 +1,17 @@
+# [1.5.0](https://github.com/newrelic/nr1-neon/compare/v1.4.1...v1.5.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* codeql fix ([4653172](https://github.com/newrelic/nr1-neon/commit/46531727d7e967166a29403cb0174c25b7224754))
+* show hero-limit tooltip above the card settings dialog ([ec37419](https://github.com/newrelic/nr1-neon/commit/ec37419bbea3df3a6d389f645a9a9da51e0f5656))
+
+
+### Features
+
+* kpis on cards ([48496f1](https://github.com/newrelic/nr1-neon/commit/48496f1acc4eb976e018a39043543eba8f575436))
+* multiple hero KPIs with threshold captions ([5e9091d](https://github.com/newrelic/nr1-neon/commit/5e9091db8dd4e478cde2c03438caa4d2e5a6288a))
+
 ## [1.4.1](https://github.com/newrelic/nr1-neon/compare/v1.4.0...v1.4.1) (2026-12-01)
 
 
