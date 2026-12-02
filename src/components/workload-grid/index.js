@@ -121,7 +121,7 @@ const WorkloadGrid = ({
                 issues={issues}
                 issuesLoading={issuesLoading}
                 kpis={kpisByGuid?.[workload.guid] ?? []}
-                heroKpiId={kpiHeroByGuid?.[workload.guid]}
+                heroKpiIds={kpiHeroByGuid?.[workload.guid]}
                 pinnedKpiIds={kpiPinnedByGuid?.[workload.guid]}
                 allExpanded={allExpanded}
                 expandToken={expandToken}
@@ -151,7 +151,7 @@ WorkloadGrid.propTypes = {
   teamEntitiesByGuid: PropTypes.object,
   // Map of workload guid -> array of KPI definitions to render on that card.
   kpisByGuid: PropTypes.object,
-  // Map of workload guid -> hero KPI id (featured as a big-number chart).
+  // Map of workload guid -> hero KPI ids (featured as big numbers).
   kpiHeroByGuid: PropTypes.object,
   // Map of workload guid -> pinned KPI ids (always shown, even when collapsed).
   kpiPinnedByGuid: PropTypes.object,

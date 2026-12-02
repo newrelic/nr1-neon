@@ -10,7 +10,7 @@ export { default as IssuesButton } from './issues-button';
 export { default as WorkloadCard } from './workload-card';
 export { default as WorkloadGrid } from './workload-grid';
 export { default as LiveKpiRow } from './live-kpi-row';
-export { default as KpiChart } from './kpi-chart';
+export { default as HeroKpis } from './hero-kpis';
 export { default as WorkloadTriage } from './workload-triage';
 export { default as BreadcrumbChip } from './breadcrumb-chip';
 export { default as BreadcrumbRow } from './breadcrumb-row';

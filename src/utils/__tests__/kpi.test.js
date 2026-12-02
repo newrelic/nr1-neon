@@ -2,6 +2,7 @@ import {
   deltaTone,
   describeThreshold,
   evaluateThreshold,
+  thresholdCaption,
   validateThresholds,
 } from '../kpi';
 
@@ -90,5 +91,39 @@ describe('deltaTone', () => {
   it('inverts when higher is worse', () => {
     expect(deltaTone('up', { direction: 'above' })).toBe('bad');
     expect(deltaTone('down', { direction: 'above' })).toBe('good');
+  });
+});
+
+describe('thresholdCaption', () => {
+  const above = { direction: 'above', warning: 1, critical: 5 };
+  const below = { direction: 'below', warning: 0.85, critical: 0.7 };
+
+  it('returns null without a value or thresholds', () => {
+    expect(thresholdCaption(null, above)).toBeNull();
+    expect(thresholdCaption(3, undefined)).toBeNull();
+    expect(thresholdCaption(3, { direction: 'above' })).toBeNull();
+  });
+
+  it('shows the crossed limit when breached, with the unit', () => {
+    expect(thresholdCaption(6, above, '%')).toEqual({
+      state: 'critical',
+      text: '≥ 5%',
+      title: 'Critical: ≥ 5%',
+    });
+    expect(thresholdCaption(0.8, below)).toEqual({
+      state: 'warning',
+      text: '≤ 0.85',
+      title: 'Warning: ≤ 0.85',
+    });
+  });
+
+  it('shows the normal range up to the first limit when within thresholds', () => {
+    expect(thresholdCaption(0.5, above, '%').text).toBe('< 1%');
+    expect(thresholdCaption(0.9, below).text).toBe('> 0.85');
+    expect(thresholdCaption(0.5, above).state).toBe('ok');
+    // Only a critical limit set: that's the normal range.
+    expect(thresholdCaption(1, { direction: 'above', critical: 2 }).text).toBe(
+      '< 2'
+    );
   });
 });

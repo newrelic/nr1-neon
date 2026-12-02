@@ -64,15 +64,55 @@ describe('WorkloadCard KPI thresholds', () => {
     expect(container.querySelector('.breach-count')).toBeNull();
   });
 
-  it('highlights a breaching hero KPI with a severity chip', () => {
+  it('features hero KPIs as big numbers, in KPI-list order, not as rows', () => {
     mockValues({ throughput: 1200, errors: 9, apdex: 0.95 });
     const { container } = renderCard({
-      heroKpiId: 'errors',
+      // Saved order differs from list order; the list order wins.
+      heroKpiIds: ['apdex', 'errors'],
+      pinnedKpiIds: ['errors', 'apdex'],
+    });
+    const labels = [...container.querySelectorAll('.hero-label')].map(
+      (el) => el.textContent
+    );
+    expect(labels).toEqual(['errors', 'apdex']);
+    expect(container.querySelector('.hero-kpis')).toHaveClass('count-2');
+    // Heroes aren't repeated as rows.
+    const rowLabels = [...container.querySelectorAll('.kpi-row .label')].map(
+      (el) => el.textContent
+    );
+    expect(rowLabels).not.toContain('errors');
+    expect(rowLabels).not.toContain('apdex');
+  });
+
+  it('highlights a breaching hero with its value color and a caption pill', () => {
+    mockValues({ throughput: 1200, errors: 9, apdex: 0.95 });
+    const { container } = renderCard({
+      heroKpiIds: ['errors'],
       pinnedKpiIds: ['errors'],
     });
-    expect(container.querySelector('.kpi-chart')).toHaveClass('critical');
-    expect(container.querySelector('.severity-chip')).toHaveTextContent(
-      'CRITICAL ≥ 5'
+    expect(container.querySelector('.hero-value')).toHaveClass('critical');
+    const pill = container.querySelector('.hero-caption-pill');
+    expect(pill).toHaveClass('critical');
+    expect(pill).toHaveTextContent('≥ 5');
+    expect(pill).toHaveAttribute('title', 'Critical: ≥ 5');
+  });
+
+  it('shows at most three heroes', () => {
+    mockValues({ throughput: 1, errors: 1, apdex: 1, extra: 1 });
+    const kpis = [...KPIS, kpi('extra')];
+    const ids = kpis.map((k) => k.id);
+    const { container } = render(
+      <WorkloadCard
+        name="API"
+        kpis={kpis}
+        heroKpiIds={ids}
+        pinnedKpiIds={ids}
+      />
+    );
+    expect(container.querySelectorAll('.hero-kpi')).toHaveLength(3);
+    // The fourth falls back to a regular row.
+    expect(container.querySelector('.kpi-row .label')).toHaveTextContent(
+      'extra'
     );
   });
 });

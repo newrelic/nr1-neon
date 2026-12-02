@@ -35,7 +35,7 @@ const extractValues = (data) => {
 
 // Runs one KPI definition ({ accountId, query }) and returns its current value
 // plus, when the query uses COMPARE WITH, the prior-window baseline. Shared by
-// LiveKpiRow (compact rows) and KpiChart (hero big-number).
+// LiveKpiRow (compact rows) and HeroKpis (big numbers).
 export const useKpiValue = (def = {}) => {
   const { accountId, query } = def;
   const skip = !accountId || !query;

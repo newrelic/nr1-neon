@@ -19,6 +19,7 @@ import {
   useWorkloadTags,
 } from '../../src/hooks';
 import BoardNotFound from './board-not-found';
+import { MAX_HERO_KPIS } from '../../src/constants';
 
 // Single board experience: wires the data, navigation (with URL sync) and
 // chrome hooks together, owns the board-doc write actions and the
@@ -130,8 +131,15 @@ const Board = ({
     return out;
   }, [docData]);
 
-  // Per-card hero KPI (workload guid -> kpiId), featured as a big-number chart.
-  const kpiHeroByGuid = useMemo(() => docData?.cardHeroKpis || {}, [docData]);
+  // Per-card hero KPIs (workload guid -> [kpiId]), featured as big numbers.
+  // Boards saved before multiple heroes store a single id; read it as a list.
+  const kpiHeroByGuid = useMemo(() => {
+    const out = {};
+    Object.entries(docData?.cardHeroKpis || {}).forEach(([guid, ids]) => {
+      out[guid] = Array.isArray(ids) ? ids : [ids].filter(Boolean);
+    });
+    return out;
+  }, [docData]);
 
   // Per-card pinned KPIs (workload guid -> [kpiId]); pinned KPIs stay visible
   // even when a card is collapsed.
@@ -169,7 +177,7 @@ const Board = ({
   // ordered id list / hero / pinned ids, then prune anything the card no longer
   // references.
   const saveCardKpis = useCallback(
-    async ({ kpis: workingKpis = [], heroId, pinnedIds = [] } = {}) => {
+    async ({ kpis: workingKpis = [], heroIds = [], pinnedIds = [] } = {}) => {
       const guid = editingCardGuid;
       if (!guid) return {};
 
@@ -180,6 +188,7 @@ const Board = ({
           label: k.label,
           accountId: k.accountId,
           query: k.query,
+          ...(k.unit ? { unit: k.unit } : {}),
           ...(k.thresholds ? { thresholds: k.thresholds } : {}),
         };
       });
@@ -188,11 +197,16 @@ const Board = ({
       const nextCardKpis = { ...(docData?.cardKpis || {}) };
       const nextCardHeroKpis = { ...(docData?.cardHeroKpis || {}) };
       const nextCardPinnedKpis = { ...(docData?.cardPinnedKpis || {}) };
-      const heroOnCard = heroId && onCard.has(heroId) ? heroId : null;
+      // Heroes are stored in KPI-list order, capped at MAX_HERO_KPIS.
+      const heroSet = new Set(heroIds || []);
+      const heroesOnCard = workingKpis
+        .map((k) => k.id)
+        .filter((id) => heroSet.has(id))
+        .slice(0, MAX_HERO_KPIS);
       const pinnedOnCard = (pinnedIds || []).filter((id) => onCard.has(id));
       if (workingKpis.length > 0) {
         nextCardKpis[guid] = workingKpis.map((k) => k.id);
-        if (heroOnCard) nextCardHeroKpis[guid] = heroOnCard;
+        if (heroesOnCard.length > 0) nextCardHeroKpis[guid] = heroesOnCard;
         else delete nextCardHeroKpis[guid];
         if (pinnedOnCard.length > 0) nextCardPinnedKpis[guid] = pinnedOnCard;
         else delete nextCardPinnedKpis[guid];
@@ -388,7 +402,7 @@ const Board = ({
         setIsOpen: setCardSettingsOpen,
         workloadName: editingCardName,
         savedKpis: editingCardGuid ? kpisByGuid[editingCardGuid] ?? [] : [],
-        savedHeroId: editingCardGuid
+        savedHeroIds: editingCardGuid
           ? kpiHeroByGuid[editingCardGuid]
           : undefined,
         savedPinnedIds: editingCardGuid

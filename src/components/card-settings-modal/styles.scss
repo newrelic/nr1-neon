@@ -139,6 +139,11 @@
       gap: 2px;
 
       // Active hero (thunder) and pinned toggles stand out in the accent color.
+      // Tooltip wrapper around a disabled hero toggle (hero limit reached).
+      .hero-toggle-wrap {
+        display: inline-flex;
+      }
+
       .hero-toggle.is-hero,
       .pin-toggle.is-pinned {
         color: #0f7ae5;

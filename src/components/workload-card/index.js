@@ -12,10 +12,10 @@ import {
 
 import IssuesButton from '../issues-button';
 import LiveKpiRow from '../live-kpi-row';
-import KpiChart from '../kpi-chart';
+import HeroKpis from '../hero-kpis';
 import KpiSeverityProbe from './kpi-severity-probe';
 import TeamBadges from '../team-badges';
-import { WORKLOAD_STATUSES } from '../../constants';
+import { MAX_HERO_KPIS, WORKLOAD_STATUSES } from '../../constants';
 
 const WorkloadCard = ({
   name,
@@ -27,7 +27,7 @@ const WorkloadCard = ({
   issuesLoading,
   issuesVariant,
   kpis,
-  heroKpiId,
+  heroKpiIds,
   pinnedKpiIds,
   allExpanded = false,
   expandToken = 0,
@@ -57,21 +57,22 @@ const WorkloadCard = ({
     if (expandToken > 0) setCollapsed(!allExpanded);
   }, [expandToken, allExpanded]);
 
-  // A KPI shows when expanded, or when collapsed only if it's pinned. The hero
-  // is featured as a big-number chart on top and excluded from the rows, but it
-  // follows the same collapse/pin rule.
+  // A KPI shows when expanded, or when collapsed only if it's pinned. Heroes
+  // (up to three) are featured as big numbers on top, in KPI-list order, and
+  // excluded from the rows, but they follow the same collapse/pin rule.
   const pinnedSet = useMemo(() => new Set(pinnedKpiIds || []), [pinnedKpiIds]);
   const isVisible = (k) => !collapsed || pinnedSet.has(k.id);
-  const heroKpi = useMemo(
-    () => (heroKpiId ? (kpis || []).find((k) => k.id === heroKpiId) : null),
-    [kpis, heroKpiId]
-  );
+  const heroKpis = useMemo(() => {
+    const heroSet = new Set(heroKpiIds || []);
+    return (kpis || [])
+      .filter((k) => heroSet.has(k.id))
+      .slice(0, MAX_HERO_KPIS);
+  }, [kpis, heroKpiIds]);
   const rowKpis = useMemo(
-    () =>
-      heroKpi ? (kpis || []).filter((k) => k.id !== heroKpi.id) : kpis || [],
-    [kpis, heroKpi]
+    () => (kpis || []).filter((k) => !heroKpis.includes(k)),
+    [kpis, heroKpis]
   );
-  const showHero = !!heroKpi && isVisible(heroKpi);
+  const visibleHeroes = heroKpis.filter(isVisible);
   const visibleRows = rowKpis.filter(isVisible);
   // KPIs hidden by collapse still run (via probes) so a threshold breach on one
   // surfaces as a count badge on the Expand pill.
@@ -237,9 +238,9 @@ const WorkloadCard = ({
 
       <div className="issues">{issuesBlock}</div>
 
-      {hasKpis && (showHero || visibleRows.length > 0) && (
+      {hasKpis && (visibleHeroes.length > 0 || visibleRows.length > 0) && (
         <div className="kpis">
-          {showHero && <KpiChart def={heroKpi} />}
+          {visibleHeroes.length > 0 && <HeroKpis defs={visibleHeroes} />}
           {visibleRows.length > 0 && (
             <div className="kpi-list">
               {visibleRows.map((kpi, i) => (
@@ -305,12 +306,13 @@ WorkloadCard.propTypes = {
       label: PropTypes.string,
       accountId: PropTypes.number,
       query: PropTypes.string,
+      unit: PropTypes.string,
       // Optional { direction, warning, critical }; breaches highlight the KPI.
       thresholds: PropTypes.object,
     })
   ),
-  // Id of the KPI to feature as the big-number hero (KpiChart).
-  heroKpiId: PropTypes.string,
+  // Ids of the KPIs (up to three) featured as big numbers (HeroKpis).
+  heroKpiIds: PropTypes.arrayOf(PropTypes.string),
   // Ids of KPIs that stay visible even when the card is collapsed.
   pinnedKpiIds: PropTypes.arrayOf(PropTypes.string),
   // Board-level expand/collapse broadcast: target state + a bumped token.

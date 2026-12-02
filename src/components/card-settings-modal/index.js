@@ -1,21 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 
-import { Button, HeadingText, Icon, InlineMessage } from 'nr1';
+import { Button, HeadingText, Icon, InlineMessage, Tooltip } from 'nr1';
 
 import Modal from '../modal';
 import LiveKpiRow from '../live-kpi-row';
 import KpiEditor from './kpi-editor';
 import { generateId } from '../../utils';
+import { MAX_HERO_KPIS } from '../../constants';
 
 // Stable serialization of a KPI list for dirty-checking (order-sensitive).
 const serializeKpis = (list) =>
   JSON.stringify(
-    (list || []).map(({ id, label, accountId, query, thresholds }) => ({
+    (list || []).map(({ id, label, accountId, query, unit, thresholds }) => ({
       id,
       label,
       accountId,
       query,
+      unit: unit ?? null,
       thresholds: thresholds ?? null,
     }))
   );
@@ -30,8 +32,44 @@ const summarizeThresholds = (thresholds) => {
   )}`;
 };
 
-// Order-insensitive serialization of the pinned-id set for dirty-checking.
-const serializePins = (ids) => JSON.stringify([...(ids || [])].sort());
+// Order-insensitive serialization of an id set (heroes, pins) for dirty-checking.
+const serializeIds = (ids) => JSON.stringify([...(ids || [])].sort());
+
+// The ⚡ hero toggle on a KPI row. Disabled once the card has MAX_HERO_KPIS
+// heroes; a wrapper keeps the explanatory tooltip working on the disabled
+// button.
+const HeroToggle = ({ label, isHero, disabled, onToggle }) => {
+  const button = (
+    <Button
+      className={isHero ? 'hero-toggle is-hero' : 'hero-toggle'}
+      variant={Button.VARIANT.TERTIARY}
+      sizeType={Button.SIZE_TYPE.SMALL}
+      iconType={Button.ICON_TYPE.INTERFACE__OPERATIONS__THUNDER}
+      ariaLabel={
+        isHero
+          ? `Unset ${label || 'KPI'} as hero`
+          : `Set ${label || 'KPI'} as hero`
+      }
+      disabled={disabled}
+      onClick={onToggle}
+    />
+  );
+  if (!disabled) return button;
+  return (
+    <Tooltip
+      text={`Up to ${MAX_HERO_KPIS} hero KPIs. Unset one to feature this KPI.`}
+    >
+      <span className="hero-toggle-wrap">{button}</span>
+    </Tooltip>
+  );
+};
+
+HeroToggle.propTypes = {
+  label: PropTypes.string,
+  isHero: PropTypes.bool,
+  disabled: PropTypes.bool,
+  onToggle: PropTypes.func,
+};
 
 // Per-card settings, opened from the card's actions menu. Built as a two-panel
 // carousel (see styles.scss / .card-settings-slider): the list of the card's
@@ -40,19 +78,19 @@ const serializePins = (ids) => JSON.stringify([...(ids || [])].sort());
 // leaves room for future sections.
 //
 // All edits are staged locally and only persisted when the user clicks Save,
-// via `onSave({ kpis, heroId, pinnedIds })`.
+// via `onSave({ kpis, heroIds, pinnedIds })`.
 const CardSettingsModal = ({
   isOpen,
   setIsOpen,
   workloadName = '',
   savedKpis = [],
-  savedHeroId = null,
+  savedHeroIds = [],
   savedPinnedIds = [],
   defaultAccountId = null,
   onSave,
 }) => {
   const [workingKpis, setWorkingKpis] = useState(savedKpis);
-  const [heroId, setHeroId] = useState(savedHeroId);
+  const [heroIds, setHeroIds] = useState(savedHeroIds);
   const [pinnedIds, setPinnedIds] = useState(savedPinnedIds);
   const [view, setView] = useState('list'); // 'list' | 'editor'
   const [editingKpi, setEditingKpi] = useState(null);
@@ -72,7 +110,7 @@ const CardSettingsModal = ({
   useEffect(() => {
     if (isOpen) {
       setWorkingKpis(savedKpis);
-      setHeroId(savedHeroId || null);
+      setHeroIds(savedHeroIds || []);
       setPinnedIds(savedPinnedIds || []);
       setView('list');
       setEditingKpi(null);
@@ -101,15 +139,20 @@ const CardSettingsModal = ({
 
   const removeKpi = useCallback((id) => {
     setWorkingKpis((prev) => prev.filter((k) => k.id !== id));
-    // A removed KPI can't remain the hero or stay pinned.
-    setHeroId((prev) => (prev === id ? null : prev));
+    // A removed KPI can't remain a hero or stay pinned.
+    setHeroIds((prev) => prev.filter((h) => h !== id));
     setPinnedIds((prev) => prev.filter((p) => p !== id));
   }, []);
 
-  // At most one hero; clicking the current hero clears it (min zero).
+  // Up to MAX_HERO_KPIS heroes; they show in KPI-list order. The toggle for a
+  // non-hero is disabled once the limit is reached.
   const toggleHero = useCallback((id) => {
-    setHeroId((prev) => (prev === id ? null : id));
+    setHeroIds((prev) => {
+      if (prev.includes(id)) return prev.filter((h) => h !== id);
+      return prev.length < MAX_HERO_KPIS ? [...prev, id] : prev;
+    });
   }, []);
+  const heroLimitReached = heroIds.length >= MAX_HERO_KPIS;
 
   // Any number of KPIs can be pinned (kept visible when the card is collapsed).
   const togglePin = useCallback((id) => {
@@ -144,7 +187,7 @@ const CardSettingsModal = ({
     try {
       const result = await onSave?.({
         kpis: workingKpis,
-        heroId,
+        heroIds,
         pinnedIds,
       });
       if (result?.error) {
@@ -155,14 +198,14 @@ const CardSettingsModal = ({
     } finally {
       setIsSaving(false);
     }
-  }, [workingKpis, heroId, pinnedIds, onSave, setIsOpen]);
+  }, [workingKpis, heroIds, pinnedIds, onSave, setIsOpen]);
 
   // Staged changes aren't persisted until Save; warn the user so a Cancel or a
   // backdrop click doesn't silently drop their edits.
   const isDirty =
     serializeKpis(workingKpis) !== serializeKpis(savedKpis) ||
-    (heroId || null) !== (savedHeroId || null) ||
-    serializePins(pinnedIds) !== serializePins(savedPinnedIds);
+    serializeIds(heroIds) !== serializeIds(savedHeroIds) ||
+    serializeIds(pinnedIds) !== serializeIds(savedPinnedIds);
 
   return (
     <Modal
@@ -262,23 +305,13 @@ const CardSettingsModal = ({
                         </span>
                       )}
                       <div className="kpi-def-actions">
-                        <Button
-                          className={
-                            heroId === kpi.id
-                              ? 'hero-toggle is-hero'
-                              : 'hero-toggle'
+                        <HeroToggle
+                          label={kpi.label}
+                          isHero={heroIds.includes(kpi.id)}
+                          disabled={
+                            !heroIds.includes(kpi.id) && heroLimitReached
                           }
-                          variant={Button.VARIANT.TERTIARY}
-                          sizeType={Button.SIZE_TYPE.SMALL}
-                          iconType={
-                            Button.ICON_TYPE.INTERFACE__OPERATIONS__THUNDER
-                          }
-                          ariaLabel={
-                            heroId === kpi.id
-                              ? `Unset ${kpi.label || 'KPI'} as hero`
-                              : `Set ${kpi.label || 'KPI'} as hero`
-                          }
-                          onClick={() => toggleHero(kpi.id)}
+                          onToggle={() => toggleHero(kpi.id)}
                         />
                         <Button
                           className={
@@ -384,10 +417,11 @@ CardSettingsModal.propTypes = {
       label: PropTypes.string,
       accountId: PropTypes.number,
       query: PropTypes.string,
+      unit: PropTypes.string,
     })
   ),
-  // Persisted hero KPI id for the card being edited.
-  savedHeroId: PropTypes.string,
+  // Persisted hero KPI ids for the card being edited.
+  savedHeroIds: PropTypes.arrayOf(PropTypes.string),
   // Persisted pinned KPI ids for the card being edited.
   savedPinnedIds: PropTypes.arrayOf(PropTypes.string),
   defaultAccountId: PropTypes.number,

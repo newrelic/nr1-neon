@@ -59,7 +59,8 @@ const KpiRow = ({ kpi = {} }) => {
             severity
               ? `${SEVERITY_LABELS[severity]}: ${describeThreshold(
                   severity,
-                  thresholds
+                  thresholds,
+                  unit
                 )}`
               : undefined
           }

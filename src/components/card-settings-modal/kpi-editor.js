@@ -30,6 +30,7 @@ const KpiEditor = ({ initialKpi, defaultAccountId, onDone, onCancel }) => {
     initialKpi?.accountId ?? defaultAccountId ?? null
   );
   const [query, setQuery] = useState(initialKpi?.query ?? '');
+  const [unit, setUnit] = useState(initialKpi?.unit ?? '');
   const [direction, setDirection] = useState(
     initialKpi?.thresholds?.direction ?? THRESHOLD_DIRECTIONS.ABOVE
   );
@@ -49,6 +50,7 @@ const KpiEditor = ({ initialKpi, defaultAccountId, onDone, onCancel }) => {
   );
 
   const trimmedLabel = label.trim();
+  const trimmedUnit = unit.trim();
   const trimmedQuery = query.trim();
   // Thresholds are kept only when at least one limit is set, so KPIs without
   // them keep the default delta coloring.
@@ -81,6 +83,9 @@ const KpiEditor = ({ initialKpi, defaultAccountId, onDone, onCancel }) => {
       accountId,
       query: trimmedQuery,
     };
+    // Blank optional fields are dropped rather than saved empty.
+    if (trimmedUnit) next.unit = trimmedUnit;
+    else delete next.unit;
     // Clearing both inputs removes previously saved thresholds.
     if (thresholds) next.thresholds = thresholds;
     else delete next.thresholds;
@@ -99,6 +104,13 @@ const KpiEditor = ({ initialKpi, defaultAccountId, onDone, onCancel }) => {
           placeholder="e.g. Error rate"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
+        />
+
+        <TextField
+          label="Unit (optional)"
+          placeholder="e.g. %, ms, rpm"
+          value={unit}
+          onChange={(e) => setUnit(e.target.value)}
         />
 
         <div className="field">
@@ -205,6 +217,7 @@ const KpiEditor = ({ initialKpi, defaultAccountId, onDone, onCancel }) => {
                     label: trimmedLabel || 'Untitled KPI',
                     accountId,
                     query: trimmedQuery,
+                    unit: trimmedUnit || undefined,
                     thresholds,
                   }}
                 />
@@ -238,6 +251,7 @@ KpiEditor.propTypes = {
     label: PropTypes.string,
     accountId: PropTypes.number,
     query: PropTypes.string,
+    unit: PropTypes.string,
     thresholds: PropTypes.shape({
       direction: PropTypes.oneOf(['above', 'below']),
       warning: PropTypes.number,

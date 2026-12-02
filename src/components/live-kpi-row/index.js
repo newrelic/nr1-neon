@@ -13,6 +13,7 @@ const LiveKpiRow = ({ def = {} }) => {
     <KpiRow
       kpi={{
         label: def.label,
+        unit: def.unit,
         value,
         compareValue,
         thresholds: def.thresholds,
@@ -27,6 +28,7 @@ LiveKpiRow.propTypes = {
     label: PropTypes.string,
     accountId: PropTypes.number,
     query: PropTypes.string,
+    unit: PropTypes.string,
     thresholds: PropTypes.object,
   }),
 };

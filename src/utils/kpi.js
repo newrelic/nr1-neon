@@ -7,7 +7,7 @@ const compactFormatter = new Intl.NumberFormat(undefined, {
 
 // Percentage change of `value` vs `compareValue` (from a COMPARE WITH query).
 // Returns { direction: 'up' | 'down', display: '12%' } or null when there's no
-// meaningful comparison. Shared by KpiRow and KpiChart.
+// meaningful comparison. Shared by KpiRow and HeroKpis.
 export const computeDelta = (value, compareValue) => {
   if (
     typeof compareValue !== 'number' ||
@@ -70,13 +70,44 @@ const thresholdNumberFormatter = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 6,
 });
 
-// Comparator + limit for the breached severity, e.g. "≥ 5". Used in tooltips
-// and the hero chip.
-export const describeThreshold = (severity, thresholds) => {
+const formatLimit = (limit, unit = '') =>
+  `${thresholdNumberFormatter.format(limit)}${unit}`;
+
+// Comparator + limit for the breached severity, e.g. "≥ 5%". Used in tooltips
+// and hero captions.
+export const describeThreshold = (severity, thresholds, unit = '') => {
   const limit = thresholds?.[severity];
   if (!isFiniteNumber(limit)) return '';
   const op = thresholds.direction === THRESHOLD_DIRECTIONS.BELOW ? '≤' : '≥';
-  return `${op} ${thresholdNumberFormatter.format(limit)}`;
+  return `${op} ${formatLimit(limit, unit)}`;
+};
+
+const SEVERITY_LABELS = { critical: 'Critical', warning: 'Warning' };
+
+// Caption for a hero KPI with thresholds: { state, text, title }, or null when
+// there's no value or no thresholds (the hero falls back to its delta).
+//   breached -> state 'critical' | 'warning', text is the crossed limit ("≥ 5%")
+//   within   -> state 'ok', text is the normal range up to the first limit
+//               that would be crossed ("< 1%" when higher is worse)
+export const thresholdCaption = (value, thresholds, unit = '') => {
+  if (!isFiniteNumber(value) || !thresholds) return null;
+  const severity = evaluateThreshold(value, thresholds);
+  if (severity) {
+    const text = describeThreshold(severity, thresholds, unit);
+    return {
+      state: severity,
+      text,
+      title: `${SEVERITY_LABELS[severity]}: ${text}`,
+    };
+  }
+  const limits = [thresholds.warning, thresholds.critical].filter(
+    isFiniteNumber
+  );
+  if (limits.length === 0) return null;
+  const below = thresholds.direction === THRESHOLD_DIRECTIONS.BELOW;
+  const limit = below ? Math.max(...limits) : Math.min(...limits);
+  const text = `${below ? '>' : '<'} ${formatLimit(limit, unit)}`;
+  return { state: 'ok', text, title: `Within thresholds: ${text}` };
 };
 
 // Whether a delta direction ('up' | 'down') is good or bad news. KPIs whose
