@@ -68,14 +68,14 @@
         }
       }
       &.warning {
-        color: $threshold-warning-text;
-        background: $threshold-warning-bg;
+        color: $status-warning-text;
+        background: $status-warning-bg;
 
-        .severity-icon { color: $threshold-warning-fill; }
+        .severity-icon { color: $status-warning-text; }
       }
       &.critical {
-        color: $threshold-critical-text;
-        background: $threshold-critical-bg;
+        color: $status-critical-text;
+        background: $status-critical-bg;
       }
 
       .severity-icon {
@@ -97,8 +97,8 @@
 
       // Tone (good/bad), not raw direction, picks the color — a KPI where
       // higher is worse shows a rise in red.
-      &.good { color: $status-success; }
-      &.bad { color: $status-critical; }
+      &.good { color: $status-success-text; }
+      &.bad { color: $status-critical-text; }
     }
   }
 }

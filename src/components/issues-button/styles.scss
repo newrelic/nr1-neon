@@ -1,6 +1,3 @@
-// Dark ink used for text/icon on the light warning-yellow bar.
-$issues-warning-ink: #4A3B00;
-
 // Alternate (.solid) variant: full status fill, dimmed on interaction by
 // dropping the background alpha (-0.2 on hover, -0.1 on active).
 @mixin issues-solid-status($c) {
@@ -88,14 +85,13 @@ $issues-warning-ink: #4A3B00;
   }
 
   // Default: status-colored text/icon on the light tile.
-  &.critical { color: $status-critical; }
-  &.warning { color: #8A6D00; } // yellow is illegible on light; use amber ink
-  &.success { color: $status-success; }
-  &.unknown { color: $status-unknown; }
+  &.critical { color: $status-critical-text; }
+  &.warning { color: $status-warning-text; }
+  &.success { color: $status-success-text; }
+  &.unknown { color: $status-unknown-text; }
 
-  // Alternate: solid status-filled bar with white text.
+  // Alternate: solid status-filled bar with each status's on-fill text.
   &.solid {
-    color: #fff;
 
     // Crease and text follow the (white) foreground on the filled bar.
     .view-tag {
@@ -103,12 +99,21 @@ $issues-warning-ink: #4A3B00;
       color: inherit;
     }
 
-    &.critical { @include issues-solid-status($status-critical); }
-    &.warning {
-      color: $issues-warning-ink; // yellow needs dark text
-      @include issues-solid-status($status-warning);
+    &.critical {
+      color: $status-critical-on-fill;
+      @include issues-solid-status($status-critical-fill);
     }
-    &.success { @include issues-solid-status($status-success); }
-    &.unknown { @include issues-solid-status($status-unknown); }
+    &.warning {
+      color: $status-warning-on-fill;
+      @include issues-solid-status($status-warning-fill);
+    }
+    &.success {
+      color: $status-success-on-fill;
+      @include issues-solid-status($status-success-fill);
+    }
+    &.unknown {
+      color: $status-unknown-on-fill;
+      @include issues-solid-status($status-unknown-fill);
+    }
   }
 }

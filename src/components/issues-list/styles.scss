@@ -1,7 +1,4 @@
 
-$priority-medium:    #F5A623;
-$priority-medium-bg: #FCE8C8;
-
 .issues-list {
   display: flex;
   flex-direction: column;
@@ -62,10 +59,10 @@ $priority-medium-bg: #FCE8C8;
     font-weight: 600;
     letter-spacing: 0.04em;
 
-    &.critical { color: $status-critical; background: $status-critical-bg; }
-    &.warning  { color: #8A6D00;          background: $status-warning-bg;  }
-    &.success  { color: $status-success;  background: $status-success-bg;  }
-    &.unknown  { color: #475059;          background: $status-unknown-bg;  }
+    &.critical { color: $status-critical-text; background: $status-critical-bg; }
+    &.warning  { color: $status-warning-text;  background: $status-warning-bg;  }
+    &.success  { color: $status-success-text;  background: $status-success-bg;  }
+    &.unknown  { color: $status-unknown-text;  background: $status-unknown-bg;  }
   }
 
   .title {

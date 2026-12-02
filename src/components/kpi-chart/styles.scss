@@ -36,20 +36,20 @@
     font-variant-numeric: tabular-nums;
 
     &.warning {
-      color: $threshold-warning-text;
-      background: $threshold-warning-bg;
+      color: $status-warning-text;
+      background: $status-warning-bg;
     }
     &.critical {
-      color: $threshold-critical-text;
-      background: $threshold-critical-bg;
+      color: $status-critical-text;
+      background: $status-critical-bg;
     }
   }
 
   &.warning .value-row .value {
-    color: $threshold-warning-text;
+    color: $status-warning-text;
   }
   &.critical .value-row .value {
-    color: $threshold-critical-text;
+    color: $status-critical-text;
   }
 
   .value-row {

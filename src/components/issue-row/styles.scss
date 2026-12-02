@@ -46,7 +46,7 @@
 
   &.critical { &::before { background: $status-critical; } }
   &.high { &::before     { background: $status-warning; } }
-  &.medium { &::before   { background: $priority-medium; } }
+  &.medium { &::before   { background: $status-severe; } }
   &.low { &::before      { background: $status-unknown; } }
 
   .details {
@@ -93,10 +93,10 @@
     letter-spacing: 0.06em;
     flex-shrink: 0;
 
-    &.critical { color: $status-critical; background: $status-critical-bg; }
-    &.high     { color: #8A6D00;          background: $status-warning-bg;  }
-    &.medium   { color: #7A4F00;          background: $priority-medium-bg; }
-    &.low      { color: #475059;          background: $status-unknown-bg;  }
+    &.critical { color: $status-critical-text; background: $status-critical-bg; }
+    &.high     { color: $status-warning-text;  background: $status-warning-bg;  }
+    &.medium   { color: $status-severe-text;   background: $status-severe-bg;   }
+    &.low      { color: $status-unknown-text;  background: $status-unknown-bg;  }
   }
 
   .sep {
@@ -115,8 +115,8 @@
     font-weight: 600;
     white-space: nowrap;
 
-    &.unack { color: $status-critical; }
-    &.ack   { color: $status-success; }
+    &.unack { color: $status-critical-text; }
+    &.ack   { color: $status-success-text; }
   }
 
   .flag {

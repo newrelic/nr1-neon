@@ -265,15 +265,11 @@
         color: #1d252c;
 
         &.warning {
-          color: $threshold-warning-text;
+          color: $status-warning-text;
 
-          // nr1 Icon draws in currentColor; give it the warning yellow.
-          > :first-child {
-            color: $threshold-warning-fill;
-          }
         }
         &.critical {
-          color: $threshold-critical-text;
+          color: $status-critical-text;
         }
       }
 
@@ -305,14 +301,14 @@
             background: #ffffff;
           }
           &[aria-invalid='true'] {
-            border-color: $threshold-critical-text;
+            border-color: $status-critical-text;
           }
         }
       }
 
       .threshold-error {
         font-size: 11px;
-        color: $threshold-critical-text;
+        color: $status-critical-text;
       }
     }
 

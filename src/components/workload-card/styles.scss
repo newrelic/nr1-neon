@@ -143,19 +143,19 @@
       }
 
       &.critical {
-        color: $status-critical;
+        color: $status-critical-text;
         background: $status-critical-bg;
       }
       &.warning {
-        color: #8A6D00;
+        color: $status-warning-text;
         background: $status-warning-bg;
       }
       &.success {
-        color: $status-success;
+        color: $status-success-text;
         background: $status-success-bg;
       }
       &.unknown {
-        color: #475059;
+        color: $status-unknown-text;
         background: $status-unknown-bg;
       }
       &.no-data {
@@ -250,12 +250,12 @@
         font-variant-numeric: tabular-nums;
 
         &.critical {
-          color: $threshold-on-critical-fill;
-          background: $threshold-critical-fill;
+          color: $status-critical-on-fill;
+          background: $status-critical-fill;
         }
         &.warning {
-          color: $threshold-on-warning-fill;
-          background: $threshold-warning-fill;
+          color: $status-warning-on-fill;
+          background: $status-warning-fill;
         }
       }
       &:focus-visible {
