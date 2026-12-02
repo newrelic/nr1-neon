@@ -24,10 +24,13 @@ describe('CardSettingsModal heroes', () => {
   it('allows up to three heroes and disables the rest with a tooltip', () => {
     renderModal({ savedHeroIds: ['a', 'b', 'c'] });
     expect(heroToggle('d')).toBeDisabled();
-    expect(screen.getByTestId('nr1-Tooltip')).toHaveAttribute(
-      'data-tooltip-text',
+    // Native title (not nr1 Tooltip, which renders beneath the modal dialog),
+    // and the reason is in the accessible name too.
+    expect(heroToggle('d').closest('.hero-toggle-wrap')).toHaveAttribute(
+      'title',
       expect.stringMatching(/up to 3 hero kpis/i)
     );
+    expect(heroToggle('d')).toHaveAccessibleName(/up to 3 hero kpis/i);
     // Unsetting one frees a slot.
     fireEvent.click(heroToggle('a'));
     expect(heroToggle('d')).not.toBeDisabled();

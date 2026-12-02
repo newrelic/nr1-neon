@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 
-import { Button, HeadingText, Icon, InlineMessage, Tooltip } from 'nr1';
+import { Button, HeadingText, Icon, InlineMessage } from 'nr1';
 
 import Modal from '../modal';
 import LiveKpiRow from '../live-kpi-row';
@@ -35,10 +35,14 @@ const summarizeThresholds = (thresholds) => {
 // Order-insensitive serialization of an id set (heroes, pins) for dirty-checking.
 const serializeIds = (ids) => JSON.stringify([...(ids || [])].sort());
 
-// The ⚡ hero toggle on a KPI row. Disabled once the card has MAX_HERO_KPIS
-// heroes; a wrapper keeps the explanatory tooltip working on the disabled
-// button.
+const HERO_LIMIT_MESSAGE = `Up to ${MAX_HERO_KPIS} hero KPIs. Unset one to feature this KPI.`;
+
+// The ⚡ hero toggle on a KPI row, disabled once the card has MAX_HERO_KPIS
+// heroes. The reason is a native `title` on a wrapper rather than nr1's
+// Tooltip: the modal is a showModal() <dialog> in the browser's top layer, and
+// Tooltip portals to <body>, so it would render beneath the dialog.
 const HeroToggle = ({ label, isHero, disabled, onToggle }) => {
+  const name = label || 'KPI';
   const button = (
     <Button
       className={isHero ? 'hero-toggle is-hero' : 'hero-toggle'}
@@ -47,8 +51,8 @@ const HeroToggle = ({ label, isHero, disabled, onToggle }) => {
       iconType={Button.ICON_TYPE.INTERFACE__OPERATIONS__THUNDER}
       ariaLabel={
         isHero
-          ? `Unset ${label || 'KPI'} as hero`
-          : `Set ${label || 'KPI'} as hero`
+          ? `Unset ${name} as hero`
+          : `Set ${name} as hero${disabled ? ` (${HERO_LIMIT_MESSAGE})` : ''}`
       }
       disabled={disabled}
       onClick={onToggle}
@@ -56,11 +60,9 @@ const HeroToggle = ({ label, isHero, disabled, onToggle }) => {
   );
   if (!disabled) return button;
   return (
-    <Tooltip
-      text={`Up to ${MAX_HERO_KPIS} hero KPIs. Unset one to feature this KPI.`}
-    >
-      <span className="hero-toggle-wrap">{button}</span>
-    </Tooltip>
+    <span className="hero-toggle-wrap is-disabled" title={HERO_LIMIT_MESSAGE}>
+      {button}
+    </span>
   );
 };
 
