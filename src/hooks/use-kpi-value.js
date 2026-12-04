@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { useNrqlQuery } from 'nr1';
+import useNrqlData from './use-nrql-data';
 
 // Pull a single scalar from one chart-format series (its latest point's `y`,
 // the same value key Sparkline relies on, with a numeric-field fallback).
@@ -40,11 +40,7 @@ export const useKpiValue = (def = {}) => {
   const { accountId, query } = def;
   const skip = !accountId || !query;
 
-  const { data, loading, error } = useNrqlQuery({
-    accountIds: accountId ? [accountId] : [],
-    query: query || '',
-    skip,
-  });
+  const { data, loading, error } = useNrqlData({ accountId, query, skip });
 
   return useMemo(() => {
     if (skip || loading || error) {

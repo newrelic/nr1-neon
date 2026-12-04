@@ -1,7 +1,9 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react';
 
-import { useNrqlQuery } from 'nr1';
+import useNrqlData from '../../../hooks/use-nrql-data';
+
+jest.mock('../../../hooks/use-nrql-data');
 
 import StatusHistory from '../index';
 
@@ -9,7 +11,7 @@ const MIN = 60 * 1000;
 const NOW = Date.UTC(2026, 11, 4, 8, 15);
 
 const mockCodes = (codes, { loading = false, bucket = 15 } = {}) =>
-  useNrqlQuery.mockImplementation(() => ({
+  useNrqlData.mockImplementation(() => ({
     data: loading
       ? undefined
       : [
@@ -31,7 +33,7 @@ const renderStrip = (props) =>
 describe('StatusHistory', () => {
   beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(NOW));
   afterEach(() => {
-    useNrqlQuery.mockReset();
+    useNrqlData.mockReset();
     jest.restoreAllMocks();
   });
 
@@ -91,7 +93,7 @@ describe('StatusHistory', () => {
   it('queries and labels the 24 hour period', () => {
     mockCodes([0, 0, 0], { bucket: 30 });
     const { container, getByRole } = renderStrip({ hours: 24 });
-    expect(useNrqlQuery).toHaveBeenCalledWith(
+    expect(useNrqlData).toHaveBeenCalledWith(
       expect.objectContaining({
         query: expect.stringContaining(
           'SINCE 24 hours ago TIMESERIES 30 minutes'

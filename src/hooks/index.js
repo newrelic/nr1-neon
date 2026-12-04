@@ -8,3 +8,5 @@ export { default as useBoardNavigation } from './use-board-navigation';
 export { default as useBoardChrome } from './use-board-chrome';
 export { default as useKpiValue } from './use-kpi-value';
 export { default as useMasonry } from './use-masonry';
+export { default as useNrqlData } from './use-nrql-data';
+export { default as useAutoRefresh } from './use-auto-refresh';

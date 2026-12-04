@@ -1,13 +1,15 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react';
 
-import { useNrqlQuery } from 'nr1';
+import useNrqlData from '../../../hooks/use-nrql-data';
+
+jest.mock('../../../hooks/use-nrql-data');
 
 import HeroKpis from '../index';
 
 // Answer each def's query with [value, compareValue?].
 const mockValues = (values) =>
-  useNrqlQuery.mockImplementation(({ query }) => {
+  useNrqlData.mockImplementation(({ query }) => {
     const [value, compareValue] = values[query];
     const data = [{ data: [{ y: value }], metadata: {} }];
     if (compareValue !== undefined) {
@@ -28,7 +30,7 @@ const def = (id, extra = {}) => ({
 });
 
 describe('HeroKpis', () => {
-  afterEach(() => useNrqlQuery.mockReset());
+  afterEach(() => useNrqlData.mockReset());
 
   it('renders nothing without defs', () => {
     const { container } = render(<HeroKpis defs={[]} />);

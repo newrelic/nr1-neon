@@ -255,3 +255,66 @@ describe('useDataManager', () => {
     expect(captured.current.data[0].children[0].children[0].guid).toBe('app-c');
   });
 });
+
+describe('useDataManager refresh', () => {
+  const guids = ['root'];
+  const renderWithKey = () => {
+    const captured = {};
+    // eslint-disable-next-line react/prop-types
+    const Harness = ({ refreshKey }) => {
+      captured.current = useDataManager(guids, refreshKey);
+      return null;
+    };
+    const { rerender } = render(<Harness refreshKey={0} />);
+    captured.refresh = (refreshKey) =>
+      rerender(<Harness refreshKey={refreshKey} />);
+    return captured;
+  };
+  const appNames = (captured) =>
+    captured.current.data[0].children.map((c) => c.guid);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('keeps the current tree up while refreshing, bypassing the cache', async () => {
+    let graph = { root: { members: [app('app-a')] } };
+    nr1.NerdGraphQuery.query.mockImplementation(({ query }) =>
+      makeFakeNerdGraph(graph)(query)
+    );
+    const captured = renderWithKey();
+    await waitFor(() => expect(captured.current.loading).toBe(false));
+    expect(appNames(captured)).toEqual(['app-a']);
+
+    graph = { root: { members: [app('app-b')] } };
+    captured.refresh(1);
+    expect(captured.current.loading).toBe(false);
+    expect(captured.current.refreshing).toBe(true);
+    expect(appNames(captured)).toEqual(['app-a']);
+
+    await waitFor(() => expect(captured.current.refreshing).toBe(false));
+    expect(appNames(captured)).toEqual(['app-b']);
+    expect(nr1.NerdGraphQuery.query).toHaveBeenLastCalledWith(
+      expect.objectContaining({ fetchPolicyType: 'network-only' })
+    );
+  });
+
+  it('keeps the current tree when a refresh loads nothing', async () => {
+    const fake = makeFakeNerdGraph({ root: { members: [app('app-a')] } });
+    nr1.NerdGraphQuery.query.mockImplementation(({ query }) => fake(query));
+    const captured = renderWithKey();
+    await waitFor(() => expect(captured.current.loading).toBe(false));
+
+    nr1.NerdGraphQuery.query.mockImplementation(async () => {
+      throw new Error('NerdGraph down');
+    });
+    captured.refresh(1);
+    await waitFor(() => expect(captured.current.refreshing).toBe(false));
+    expect(captured.current.error).toBeTruthy();
+    expect(appNames(captured)).toEqual(['app-a']);
+  });
+});
