@@ -129,3 +129,19 @@ describe('WorkloadCard KPI thresholds', () => {
     );
   });
 });
+
+describe('WorkloadCard description', () => {
+  it('renders the description between the name and the meta row', () => {
+    const { container } = render(
+      <WorkloadCard name="API" description="Checkout and payments" />
+    );
+    const description = container.querySelector('.header + .description');
+    expect(description).toHaveTextContent('Checkout and payments');
+    expect(description.nextElementSibling).toHaveClass('meta');
+  });
+
+  it('renders nothing when there is no description', () => {
+    const { container } = render(<WorkloadCard name="API" />);
+    expect(container.querySelector('.description')).toBeNull();
+  });
+});

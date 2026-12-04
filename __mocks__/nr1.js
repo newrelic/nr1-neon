@@ -180,16 +180,38 @@ const PopoverBody = ({ children }) =>
   React.createElement('div', { 'data-testid': 'nr1-PopoverBody' }, children);
 PopoverBody.displayName = 'PopoverBody';
 
-const TextField = ({ label, value, placeholder, onChange, name, type }) =>
-  React.createElement('input', {
+const TextField = ({
+  label,
+  value,
+  placeholder,
+  onChange,
+  name,
+  type,
+  maxLength,
+  description,
+}) => {
+  const input = React.createElement('input', {
     'data-testid': 'nr1-TextField',
     'aria-label': label,
     'data-type': typeof type === 'string' ? type : undefined,
     name,
     value: value ?? '',
     placeholder,
+    maxLength,
     onChange,
   });
+  if (!description) return input;
+  return React.createElement(
+    React.Fragment,
+    null,
+    input,
+    React.createElement(
+      'span',
+      { 'data-testid': 'nr1-TextField-description' },
+      description
+    )
+  );
+};
 TextField.displayName = 'TextField';
 attachEnums(TextField, ['TYPE']);
 

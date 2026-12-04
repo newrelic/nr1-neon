@@ -25,6 +25,7 @@ const BoardView = ({
   kpisByGuid,
   kpiHeroByGuid,
   kpiPinnedByGuid,
+  descriptionByGuid,
   allExpanded,
   expandToken,
   onTeamClick,
@@ -89,6 +90,7 @@ const BoardView = ({
               kpisByGuid={kpisByGuid}
               kpiHeroByGuid={kpiHeroByGuid}
               kpiPinnedByGuid={kpiPinnedByGuid}
+              descriptionByGuid={descriptionByGuid}
               allExpanded={allExpanded}
               expandToken={expandToken}
               issuesLoading={dataLoading || issuesLoading}
@@ -150,6 +152,7 @@ const BoardView = ({
           isOpen={cardSettingsModal.isOpen}
           setIsOpen={cardSettingsModal.setIsOpen}
           workloadName={cardSettingsModal.workloadName}
+          savedDescription={cardSettingsModal.savedDescription}
           savedKpis={cardSettingsModal.savedKpis}
           savedHeroIds={cardSettingsModal.savedHeroIds}
           savedPinnedIds={cardSettingsModal.savedPinnedIds}
@@ -198,6 +201,7 @@ BoardView.propTypes = {
   kpisByGuid: PropTypes.object,
   kpiHeroByGuid: PropTypes.object,
   kpiPinnedByGuid: PropTypes.object,
+  descriptionByGuid: PropTypes.object,
   allExpanded: PropTypes.bool,
   expandToken: PropTypes.number,
   onTeamClick: PropTypes.func,

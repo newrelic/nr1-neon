@@ -27,6 +27,7 @@ const WorkloadGrid = ({
   kpisByGuid = {},
   kpiHeroByGuid = {},
   kpiPinnedByGuid = {},
+  descriptionByGuid = {},
   allExpanded = false,
   expandToken = 0,
   onCardClick,
@@ -123,6 +124,7 @@ const WorkloadGrid = ({
                 kpis={kpisByGuid?.[workload.guid] ?? []}
                 heroKpiIds={kpiHeroByGuid?.[workload.guid]}
                 pinnedKpiIds={kpiPinnedByGuid?.[workload.guid]}
+                description={descriptionByGuid?.[workload.guid]}
                 allExpanded={allExpanded}
                 expandToken={expandToken}
                 tags={tagsByGuid?.[workload.guid]}
@@ -155,6 +157,8 @@ WorkloadGrid.propTypes = {
   kpiHeroByGuid: PropTypes.object,
   // Map of workload guid -> pinned KPI ids (always shown, even when collapsed).
   kpiPinnedByGuid: PropTypes.object,
+  // Map of workload guid -> card description (shown under the card name).
+  descriptionByGuid: PropTypes.object,
   // Board-level expand/collapse broadcast: target state + a bumped token.
   allExpanded: PropTypes.bool,
   expandToken: PropTypes.number,

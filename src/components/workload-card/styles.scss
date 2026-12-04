@@ -171,6 +171,16 @@
     }
   }
 
+  // Card description: a subtitle under the name. Wraps freely (it's capped at
+  // MAX_CARD_DESCRIPTION_LENGTH) and tucks up toward the name.
+  .description {
+    margin: -8px 0 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #475059;
+    overflow-wrap: anywhere;
+  }
+
   .issues {
     display: flex;
   }

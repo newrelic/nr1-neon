@@ -148,6 +148,12 @@ const Board = ({
     [docData]
   );
 
+  // Per-card descriptions (workload guid -> text), shown under the card's name.
+  const descriptionByGuid = useMemo(
+    () => docData?.cardDescriptions || {},
+    [docData]
+  );
+
   // Board-level "Expand all" / "Collapse all". `expandToken` is bumped on each
   // action to broadcast the new target state to every card without clobbering
   // per-card toggles in between.
@@ -172,14 +178,23 @@ const Board = ({
     return match?.name || '';
   }, [editingCardGuid, nav.gridData]);
 
-  // Persist the working KPI list (ordered) plus the card's hero and pinned
-  // selections: upsert its defs into the shared `kpis` map, set this card's
-  // ordered id list / hero / pinned ids, then prune anything the card no longer
-  // references.
-  const saveCardKpis = useCallback(
-    async ({ kpis: workingKpis = [], heroIds = [], pinnedIds = [] } = {}) => {
+  // Persist the card's description and its working KPI list (ordered) plus
+  // hero and pinned selections: upsert its defs into the shared `kpis` map, set
+  // this card's ordered id list / hero / pinned ids, then prune anything the
+  // card no longer references.
+  const saveCardSettings = useCallback(
+    async ({
+      description = '',
+      kpis: workingKpis = [],
+      heroIds = [],
+      pinnedIds = [],
+    } = {}) => {
       const guid = editingCardGuid;
       if (!guid) return {};
+
+      const nextCardDescriptions = { ...(docData?.cardDescriptions || {}) };
+      if (description) nextCardDescriptions[guid] = description;
+      else delete nextCardDescriptions[guid];
 
       const nextDefs = { ...(docData?.kpis || {}) };
       workingKpis.forEach((k) => {
@@ -226,12 +241,13 @@ const Board = ({
       });
 
       const { error } = await writeBoard({
+        cardDescriptions: nextCardDescriptions,
         kpis: nextDefs,
         cardKpis: nextCardKpis,
         cardHeroKpis: nextCardHeroKpis,
         cardPinnedKpis: nextCardPinnedKpis,
       });
-      if (error) console.error('Unable to save KPIs', error);
+      if (error) console.error('Unable to save card settings', error);
       return { error };
     },
     [editingCardGuid, docData, writeBoard]
@@ -347,6 +363,7 @@ const Board = ({
       kpisByGuid={kpisByGuid}
       kpiHeroByGuid={kpiHeroByGuid}
       kpiPinnedByGuid={kpiPinnedByGuid}
+      descriptionByGuid={descriptionByGuid}
       allExpanded={allExpanded}
       expandToken={expandToken}
       onTeamClick={nav.openEntityInNewTab}
@@ -397,10 +414,13 @@ const Board = ({
         savedWorkloads: docData?.start ?? [],
       }}
       cardSettingsModal={{
-        onSave: saveCardKpis,
+        onSave: saveCardSettings,
         isOpen: !!editingCardGuid,
         setIsOpen: setCardSettingsOpen,
         workloadName: editingCardName,
+        savedDescription: editingCardGuid
+          ? descriptionByGuid[editingCardGuid] ?? ''
+          : '',
         savedKpis: editingCardGuid ? kpisByGuid[editingCardGuid] ?? [] : [],
         savedHeroIds: editingCardGuid
           ? kpiHeroByGuid[editingCardGuid]
