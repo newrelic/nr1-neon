@@ -1,3 +1,11 @@
+# [1.8.0](https://github.com/newrelic/nr1-neon/compare/v1.7.0...v1.8.0) (2026-12-04)
+
+
+### Features
+
+* show status history as a timeline ribbon ([dc1e950](https://github.com/newrelic/nr1-neon/commit/dc1e9507dc808b2ec645bd8e8ac3a0d33d7f0ace))
+* workload status history strip on cards ([73a2993](https://github.com/newrelic/nr1-neon/commit/73a29936c091a9158e1a6087af88f57aa38b5aca))
+
 # [1.7.0](https://github.com/newrelic/nr1-neon/compare/v1.6.0...v1.7.0) (2026-12-04)
 
 
