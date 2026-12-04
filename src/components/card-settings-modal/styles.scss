@@ -71,6 +71,20 @@
     margin-bottom: -16px;
   }
 
+  // Description input above the KPIs; full width, with the nr1 TextField's
+  // description slot used as a character counter.
+  .description-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+    margin-bottom: 8px;
+
+    > div:last-child {
+      width: 100%;
+    }
+  }
+
   .section-header {
     display: flex;
     align-items: center;

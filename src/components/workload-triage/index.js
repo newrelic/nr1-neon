@@ -57,6 +57,7 @@ const WorkloadTriage = ({
   kpisByGuid,
   kpiHeroByGuid,
   kpiPinnedByGuid,
+  descriptionByGuid,
   allExpanded,
   expandToken,
   issuesLoading = false,
@@ -201,6 +202,7 @@ const WorkloadTriage = ({
             kpisByGuid={kpisByGuid}
             kpiHeroByGuid={kpiHeroByGuid}
             kpiPinnedByGuid={kpiPinnedByGuid}
+            descriptionByGuid={descriptionByGuid}
             allExpanded={allExpanded}
             expandToken={expandToken}
             issuesLoading={issuesLoading}
@@ -237,6 +239,7 @@ WorkloadTriage.propTypes = {
   kpisByGuid: PropTypes.object,
   kpiHeroByGuid: PropTypes.object,
   kpiPinnedByGuid: PropTypes.object,
+  descriptionByGuid: PropTypes.object,
   allExpanded: PropTypes.bool,
   expandToken: PropTypes.number,
   issuesLoading: PropTypes.bool,

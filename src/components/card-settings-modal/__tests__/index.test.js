@@ -48,3 +48,30 @@ describe('CardSettingsModal heroes', () => {
     );
   });
 });
+
+describe('CardSettingsModal description', () => {
+  const descriptionInput = () =>
+    screen.getByRole('textbox', { name: /description/i });
+
+  it('shows the saved description with a length counter', () => {
+    renderModal({ savedDescription: 'Checkout' });
+    expect(descriptionInput()).toHaveValue('Checkout');
+    expect(descriptionInput()).toHaveAttribute('maxLength', '140');
+    expect(screen.getByText('8/140')).toBeInTheDocument();
+  });
+
+  it('marks the modal dirty and saves the trimmed description', async () => {
+    const onSave = jest.fn(async () => ({}));
+    renderModal({ onSave });
+    fireEvent.change(descriptionInput(), {
+      target: { value: '  Payments API  ' },
+    });
+    expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByText('Save'));
+    });
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Payments API' })
+    );
+  });
+});

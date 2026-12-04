@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 
-import { Button, HeadingText, Icon, InlineMessage } from 'nr1';
+import { Button, HeadingText, Icon, InlineMessage, TextField } from 'nr1';
 
 import Modal from '../modal';
 import LiveKpiRow from '../live-kpi-row';
 import KpiEditor from './kpi-editor';
 import { generateId } from '../../utils';
-import { MAX_HERO_KPIS } from '../../constants';
+import { MAX_CARD_DESCRIPTION_LENGTH, MAX_HERO_KPIS } from '../../constants';
 
 // Stable serialization of a KPI list for dirty-checking (order-sensitive).
 const serializeKpis = (list) =>
@@ -74,23 +74,24 @@ HeroToggle.propTypes = {
 };
 
 // Per-card settings, opened from the card's actions menu. Built as a two-panel
-// carousel (see styles.scss / .card-settings-slider): the list of the card's
-// KPIs (reorderable, each with hero + pin toggles) slides out and the single-KPI
-// editor slides in. Scoped to KPIs for now, but the panel/slider structure
-// leaves room for future sections.
+// carousel (see styles.scss / .card-settings-slider): the card's description
+// and its list of KPIs (reorderable, each with hero + pin toggles) slide out and
+// the single-KPI editor slides in.
 //
 // All edits are staged locally and only persisted when the user clicks Save,
-// via `onSave({ kpis, heroIds, pinnedIds })`.
+// via `onSave({ description, kpis, heroIds, pinnedIds })`.
 const CardSettingsModal = ({
   isOpen,
   setIsOpen,
   workloadName = '',
+  savedDescription = '',
   savedKpis = [],
   savedHeroIds = [],
   savedPinnedIds = [],
   defaultAccountId = null,
   onSave,
 }) => {
+  const [description, setDescription] = useState(savedDescription);
   const [workingKpis, setWorkingKpis] = useState(savedKpis);
   const [heroIds, setHeroIds] = useState(savedHeroIds);
   const [pinnedIds, setPinnedIds] = useState(savedPinnedIds);
@@ -111,6 +112,7 @@ const CardSettingsModal = ({
   // Reset to the saved state each time the modal opens.
   useEffect(() => {
     if (isOpen) {
+      setDescription(savedDescription || '');
       setWorkingKpis(savedKpis);
       setHeroIds(savedHeroIds || []);
       setPinnedIds(savedPinnedIds || []);
@@ -188,6 +190,7 @@ const CardSettingsModal = ({
     setIsSaving(true);
     try {
       const result = await onSave?.({
+        description: description.trim(),
         kpis: workingKpis,
         heroIds,
         pinnedIds,
@@ -200,11 +203,12 @@ const CardSettingsModal = ({
     } finally {
       setIsSaving(false);
     }
-  }, [workingKpis, heroIds, pinnedIds, onSave, setIsOpen]);
+  }, [description, workingKpis, heroIds, pinnedIds, onSave, setIsOpen]);
 
   // Staged changes aren't persisted until Save; warn the user so a Cancel or a
   // backdrop click doesn't silently drop their edits.
   const isDirty =
+    description.trim() !== (savedDescription || '').trim() ||
     serializeKpis(workingKpis) !== serializeKpis(savedKpis) ||
     serializeIds(heroIds) !== serializeIds(savedHeroIds) ||
     serializeIds(pinnedIds) !== serializeIds(savedPinnedIds);
@@ -238,6 +242,23 @@ const CardSettingsModal = ({
             </div>
 
             <div className="panel-body">
+              {/* A wrapping <label> names the input after the section label,
+                  styled like the KPIs header below rather than TextField's own
+                  label. */}
+              <label className="description-section">
+                <span className="section-header">
+                  <span className="section-label">Description</span>
+                </span>
+                <TextField
+                  name="card-description"
+                  placeholder="e.g. Checkout and payment services"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  maxLength={MAX_CARD_DESCRIPTION_LENGTH}
+                  description={`${description.length}/${MAX_CARD_DESCRIPTION_LENGTH}`}
+                />
+              </label>
+
               <div className="section-header">
                 <span className="section-label">KPIs</span>
                 <Button
@@ -362,7 +383,7 @@ const CardSettingsModal = ({
 
               {saveError && (
                 <div className="save-error" role="alert">
-                  Couldn&apos;t save KPIs:{' '}
+                  Couldn&apos;t save card settings:{' '}
                   {saveError.message || 'Unknown error'}
                 </div>
               )}
@@ -412,6 +433,8 @@ CardSettingsModal.propTypes = {
   isOpen: PropTypes.bool,
   setIsOpen: PropTypes.func,
   workloadName: PropTypes.string,
+  // Persisted description for the card being edited.
+  savedDescription: PropTypes.string,
   // Resolved KPI definitions for the card being edited.
   savedKpis: PropTypes.arrayOf(
     PropTypes.shape({

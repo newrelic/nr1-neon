@@ -19,6 +19,7 @@ import { MAX_HERO_KPIS, WORKLOAD_STATUSES } from '../../constants';
 
 const WorkloadCard = ({
   name,
+  description,
   status = WORKLOAD_STATUSES.UNKNOWN,
   entityCount,
   issuesCount = 0,
@@ -216,6 +217,8 @@ const WorkloadCard = ({
         )}
       </div>
 
+      {description && <p className="description">{description}</p>}
+
       <div className="meta">
         {showNoDataBadge ? (
           <span className="badge status no-data">NO DATA</span>
@@ -291,6 +294,8 @@ const WorkloadCard = ({
 
 WorkloadCard.propTypes = {
   name: PropTypes.string,
+  // Optional short blurb set in card settings, shown under the name.
+  description: PropTypes.string,
   status: PropTypes.oneOf(Object.values(WORKLOAD_STATUSES)),
   entityCount: PropTypes.number,
   issuesCount: PropTypes.number,
