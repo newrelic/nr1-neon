@@ -168,7 +168,7 @@ describe('Board', () => {
       cardPinnedKpis: { 'wl-1': ['k1'] },
     });
     const { container } = renderBoard();
-    const heroes = container.querySelectorAll('.hero-kpi .hero-label');
+    const heroes = container.querySelectorAll('.hero-kpi .hero-label-text');
     expect([...heroes].map((el) => el.textContent)).toEqual(['Error rate']);
   });
 

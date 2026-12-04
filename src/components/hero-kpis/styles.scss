@@ -11,35 +11,132 @@
   // Lets narrow cards tighten three heroes (see the @container rule below).
   container-type: inline-size;
 
+  // Column padding lives in custom properties so the threshold badge can sit
+  // exactly at its column's right edge (outer columns have no outer padding).
   .hero-kpi {
     display: contents;
 
     > * {
+      --hero-pad-l: 10px;
+      --hero-pad-r: 10px;
       min-width: 0;
-      padding: 0 10px;
+      padding: 0 var(--hero-pad-r) 0 var(--hero-pad-l);
       border-left: 1px solid #ebeef0;
     }
 
     &:first-child > * {
-      padding-left: 0;
+      --hero-pad-l: 0px;
       border-left: none;
     }
 
     &:last-child > * {
-      padding-right: 0;
+      --hero-pad-r: 0px;
     }
   }
 
   .hero-label {
+    position: relative;
     align-self: end;
     font-size: 12px;
     line-height: 1.3;
     color: #6b7682;
+
+    // Keep the label clear of the collapsed badge.
+    &.has-threshold {
+      padding-right: calc(var(--hero-pad-r) + 24px);
+    }
+  }
+
+  .hero-label-text {
     // Long labels wrap to two lines, then clamp.
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+
+  // Threshold badge, pinned to the label's top-right. Collapsed: the state icon
+  // in a light outline circle (NR regular border), 20px tall for an easy hover
+  // or tap target. Open (hover / focus / tap): it widens leftward from its right
+  // edge, so the icon slides left and the limit appears to its right, over the
+  // label (on a white fill) and never over the number.
+  .hero-threshold {
+    position: absolute;
+    top: -3px;
+    right: var(--hero-pad-r);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    margin: 0;
+    padding: 0 4px;
+    border: none;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(55, 79, 87, 0.16);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    color: #6b7682;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: help;
+    transition: box-shadow 120ms ease-out;
+
+    .hero-threshold-icon {
+      display: inline-flex;
+      flex-shrink: 0;
+
+      svg {
+        width: 12px;
+        height: 12px;
+      }
+    }
+
+    &.critical .hero-threshold-icon {
+      color: $status-critical-text;
+    }
+    &.warning .hero-threshold-icon {
+      color: $status-warning-text;
+    }
+    &.ok .hero-threshold-icon {
+      color: $status-success-text;
+    }
+
+    .hero-threshold-limit {
+      max-width: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-width 160ms ease-out, margin 160ms ease-out,
+        opacity 120ms ease-out;
+    }
+
+    &:hover,
+    &:focus-visible,
+    &.is-open {
+      outline: none;
+      box-shadow: inset 0 0 0 1px rgba(55, 79, 87, 0.16),
+        0 1px 4px rgba(15, 23, 42, 0.12);
+
+      .hero-threshold-limit {
+        max-width: 80px;
+        margin-left: 4px;
+        opacity: 1;
+      }
+    }
+
+    &:focus-visible {
+      box-shadow: inset 0 0 0 1px rgba(55, 79, 87, 0.16),
+        0 0 0 2px rgba(15, 122, 229, 0.35);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &,
+      .hero-threshold-limit {
+        transition: none;
+      }
+    }
   }
 
   .hero-value {
@@ -80,56 +177,22 @@
     }
   }
 
+  // Holds only the comparison delta, so it's always one line and every
+  // column's caption lines up.
   .hero-caption {
     display: flex;
-    align-items: center;
-    min-height: 19px;
+    align-items: flex-start;
+    min-height: 17px;
     font-size: 11px;
     line-height: 1.3;
     color: #6b7682;
     font-variant-numeric: tabular-nums;
   }
 
-  // Threshold caption: a light outline pill (NR regular border) around the state
-  // icon and limit. Text stays muted; only the icon carries color.
-  .hero-caption-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    max-width: 100%;
-    margin-top: 2px;
-    padding: 1px 6px 1px 4px;
-    border-radius: 999px;
-    box-shadow: inset 0 0 0 1px rgba(55, 79, 87, 0.16);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    cursor: help;
-
-    .hero-caption-icon {
-      display: inline-flex;
-      flex-shrink: 0;
-
-      svg {
-        width: 11px;
-        height: 11px;
-      }
-    }
-
-    &.critical .hero-caption-icon {
-      color: $status-critical-text;
-    }
-    &.warning .hero-caption-icon {
-      color: $status-warning-text;
-    }
-    &.ok .hero-caption-icon {
-      color: $status-success-text;
-    }
-  }
-
-  // Delta fallback (no thresholds), toned like the KPI rows.
+  // Comparison delta, toned like the KPI rows.
   .hero-delta {
     display: inline-flex;
+    margin-top: 2px;
     align-items: center;
     gap: 2px;
     font-weight: 500;
@@ -148,10 +211,14 @@
   @container (max-width: 270px) {
     &.count-3 {
       .hero-kpi > * {
-        padding: 0 6px;
+        --hero-pad-l: 6px;
+        --hero-pad-r: 6px;
       }
       .hero-kpi:first-child > * {
-        padding-left: 0;
+        --hero-pad-l: 0px;
+      }
+      .hero-kpi:last-child > * {
+        --hero-pad-r: 0px;
       }
       .hero-value {
         font-size: 19px;
