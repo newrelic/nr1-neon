@@ -12,6 +12,8 @@ import {
 
 import Modal from '../modal';
 import IssuesButton from '../issues-button';
+import SegmentedControl from '../segmented-control';
+import { DEFAULT_HISTORY_HOURS, HISTORY_PERIODS } from '../../utils';
 
 // Issues row style options shown in the User settings picker. `variant` maps to
 // IssuesButton's prop (undefined = the default light tile).
@@ -21,7 +23,7 @@ const ISSUES_STYLE_OPTIONS = [
 ];
 
 // Board settings: edit the board's title/description, toggle the unacknowledged
-// count, and delete the board. The workloads picker lives in WorkloadsModal.
+// count and the cards' status history, and delete the board. The workloads picker lives in WorkloadsModal.
 // Deleting repurposes this same modal: the settings panel slides out and a
 // confirmation panel slides in (see styles.scss / .settings-slider).
 const SettingsModal = ({
@@ -34,6 +36,8 @@ const SettingsModal = ({
   savedTitle = '',
   savedDescription = '',
   savedHideUnacknowledged = false,
+  savedShowStatusHistory = false,
+  savedStatusHistoryHours = DEFAULT_HISTORY_HOURS,
   savedIsDefault = false,
   savedIssuesStyle = 'default',
   otherDefaultBoardTitle = null,
@@ -42,6 +46,12 @@ const SettingsModal = ({
   const [description, setDescription] = useState(savedDescription);
   const [hideUnacknowledged, setHideUnacknowledged] = useState(
     savedHideUnacknowledged
+  );
+  const [showStatusHistory, setShowStatusHistory] = useState(
+    savedShowStatusHistory
+  );
+  const [statusHistoryHours, setStatusHistoryHours] = useState(
+    savedStatusHistoryHours
   );
   const [isDefault, setIsDefault] = useState(savedIsDefault);
   const [issuesStyle, setIssuesStyle] = useState(savedIssuesStyle);
@@ -59,6 +69,8 @@ const SettingsModal = ({
       setTitle(savedTitle);
       setDescription(savedDescription);
       setHideUnacknowledged(savedHideUnacknowledged);
+      setShowStatusHistory(savedShowStatusHistory);
+      setStatusHistoryHours(savedStatusHistoryHours);
       setIsDefault(savedIsDefault);
       setIssuesStyle(savedIssuesStyle);
       setEditingTitle(false);
@@ -77,6 +89,8 @@ const SettingsModal = ({
     trimmedTitle !== savedTitle.trim() ||
     description.trim() !== savedDescription.trim() ||
     hideUnacknowledged !== savedHideUnacknowledged ||
+    showStatusHistory !== savedShowStatusHistory ||
+    statusHistoryHours !== savedStatusHistoryHours ||
     isDefault !== savedIsDefault ||
     issuesStyle !== savedIssuesStyle;
 
@@ -93,6 +107,8 @@ const SettingsModal = ({
         title: trimmedTitle,
         description: description.trim(),
         hideUnacknowledged,
+        showStatusHistory,
+        statusHistoryHours,
       });
       if (result?.error) {
         setSaveError(result.error);
@@ -120,6 +136,8 @@ const SettingsModal = ({
     trimmedTitle,
     description,
     hideUnacknowledged,
+    showStatusHistory,
+    statusHistoryHours,
     isDefault,
     savedIsDefault,
     issuesStyle,
@@ -237,6 +255,26 @@ const SettingsModal = ({
                   checked={hideUnacknowledged}
                   onChange={(e) => setHideUnacknowledged(e.target.checked)}
                 />
+                <Switch
+                  label="Show status history"
+                  description="A strip on each card showing the workload's recent status."
+                  checked={showStatusHistory}
+                  onChange={(e) => setShowStatusHistory(e.target.checked)}
+                />
+                {showStatusHistory && (
+                  <div className="history-period-field">
+                    <span className="field-label">Time period</span>
+                    <SegmentedControl
+                      options={HISTORY_PERIODS.map((p) => ({
+                        value: p.hours,
+                        label: p.label,
+                      }))}
+                      value={statusHistoryHours}
+                      onChange={setStatusHistoryHours}
+                      ariaLabel="Status history time period"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="settings-section">
@@ -380,6 +418,8 @@ SettingsModal.propTypes = {
   savedTitle: PropTypes.string,
   savedDescription: PropTypes.string,
   savedHideUnacknowledged: PropTypes.bool,
+  savedShowStatusHistory: PropTypes.bool,
+  savedStatusHistoryHours: PropTypes.number,
   savedIsDefault: PropTypes.bool,
   savedIssuesStyle: PropTypes.oneOf(['default', 'solid']),
   otherDefaultBoardTitle: PropTypes.string,

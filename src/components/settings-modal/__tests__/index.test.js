@@ -79,8 +79,67 @@ describe('SettingsModal', () => {
       title: 'Payments v2',
       description: 'Payment platform',
       hideUnacknowledged: true,
+      showStatusHistory: false,
+      statusHistoryHours: 6,
     });
     expect(setIsSettingsModalOpen).toHaveBeenCalledWith(false);
+  });
+
+  it('leaves status history off by default and saves turning it on', async () => {
+    const onSave = jest.fn(async () => ({}));
+    renderModal({ onSave });
+    const toggle = screen.getByLabelText('Show status history');
+    expect(toggle).not.toBeChecked();
+
+    fireEvent.click(toggle);
+    expect(toggle).toBeChecked();
+    await act(async () => {
+      fireEvent.click(screen.getByText('Save'));
+    });
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ showStatusHistory: true })
+    );
+  });
+
+  it('offers the time period only while status history is on', () => {
+    renderModal();
+    expect(screen.queryByText('Time period')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Show status history'));
+    expect(screen.getByText('Time period')).toBeInTheDocument();
+    const period = within(
+      screen.getByRole('radiogroup', { name: /time period/i })
+    );
+    expect(period.getByRole('radio', { name: '6 hours' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    expect(period.getByRole('radio', { name: '24 hours' })).toHaveAttribute(
+      'aria-checked',
+      'false'
+    );
+  });
+
+  it('saves a changed time period', async () => {
+    const onSave = jest.fn(async () => ({}));
+    renderModal({ onSave, savedShowStatusHistory: true });
+    fireEvent.click(screen.getByRole('radio', { name: '24 hours' }));
+    expect(screen.getByTestId('nr1-InlineMessage').textContent).toMatch(
+      /unsaved changes/i
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByText('Save'));
+    });
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        showStatusHistory: true,
+        statusHistoryHours: 24,
+      })
+    );
+  });
+
+  it('reflects a board that shows status history', () => {
+    renderModal({ savedShowStatusHistory: true });
+    expect(screen.getByLabelText('Show status history')).toBeChecked();
   });
 
   it('disables Save when the title is empty', () => {

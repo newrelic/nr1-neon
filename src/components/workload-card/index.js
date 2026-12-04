@@ -14,10 +14,13 @@ import IssuesButton from '../issues-button';
 import LiveKpiRow from '../live-kpi-row';
 import HeroKpis from '../hero-kpis';
 import KpiSeverityProbe from './kpi-severity-probe';
+import StatusHistory from '../status-history';
 import TeamBadges from '../team-badges';
 import { MAX_HERO_KPIS, WORKLOAD_STATUSES } from '../../constants';
 
 const WorkloadCard = ({
+  guid,
+  accountId,
   name,
   description,
   status = WORKLOAD_STATUSES.UNKNOWN,
@@ -25,6 +28,8 @@ const WorkloadCard = ({
   issuesCount = 0,
   unacknowledgedCount = 0,
   hideUnacknowledged = false,
+  showStatusHistory = false,
+  statusHistoryHours,
   issuesLoading,
   issuesVariant,
   kpis,
@@ -239,6 +244,14 @@ const WorkloadCard = ({
         />
       </div>
 
+      {showStatusHistory && (
+        <StatusHistory
+          accountId={accountId}
+          guid={guid}
+          hours={statusHistoryHours}
+        />
+      )}
+
       <div className="issues">{issuesBlock}</div>
 
       {hasKpis && (visibleHeroes.length > 0 || visibleRows.length > 0) && (
@@ -293,6 +306,9 @@ const WorkloadCard = ({
 };
 
 WorkloadCard.propTypes = {
+  // Identify the workload for its WorkloadStatus history strip.
+  guid: PropTypes.string,
+  accountId: PropTypes.number,
   name: PropTypes.string,
   // Optional short blurb set in card settings, shown under the name.
   description: PropTypes.string,
@@ -301,6 +317,9 @@ WorkloadCard.propTypes = {
   issuesCount: PropTypes.number,
   unacknowledgedCount: PropTypes.number,
   hideUnacknowledged: PropTypes.bool,
+  showStatusHistory: PropTypes.bool,
+  // Status history period in hours (see HISTORY_PERIODS).
+  statusHistoryHours: PropTypes.number,
   issuesLoading: PropTypes.bool,
   // Issues row treatment: default light tile, or 'solid' status-filled bar.
   issuesVariant: PropTypes.oneOf(['solid']),

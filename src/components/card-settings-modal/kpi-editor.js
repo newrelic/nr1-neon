@@ -5,6 +5,7 @@ import { Button, HeadingText, Icon, TextField } from 'nr1';
 import { NrqlEditor } from '@newrelic/nr-labs-components';
 
 import LiveKpiRow from '../live-kpi-row';
+import SegmentedControl from '../segmented-control';
 import { AppContext } from '../../contexts';
 import { THRESHOLD_DIRECTIONS, validateThresholds } from '../../utils';
 
@@ -138,22 +139,12 @@ const KpiEditor = ({ initialKpi, defaultAccountId, onDone, onCancel }) => {
           <div className="threshold-box">
             <div className="threshold-direction">
               <span className="field-help">Highlight when the value is</span>
-              <div className="segmented" role="radiogroup">
-                {DIRECTION_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={direction === opt.value}
-                    className={`u-unstyledButton segmented-option${
-                      direction === opt.value ? ' is-selected' : ''
-                    }`}
-                    onClick={() => setDirection(opt.value)}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl
+                options={DIRECTION_OPTIONS}
+                value={direction}
+                onChange={setDirection}
+                ariaLabel="Threshold direction"
+              />
             </div>
             <div className="threshold-grid">
               <span className="threshold-label warning">

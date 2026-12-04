@@ -20,6 +20,7 @@ import {
 } from '../../src/hooks';
 import BoardNotFound from './board-not-found';
 import { MAX_HERO_KPIS } from '../../src/constants';
+import { historyPeriod } from '../../src/utils';
 
 // Single board experience: wires the data, navigation (with URL sync) and
 // chrome hooks together, owns the board-doc write actions and the
@@ -286,11 +287,19 @@ const Board = ({
   );
 
   const saveBoardMeta = useCallback(
-    async ({ title, description, hideUnacknowledged }) => {
+    async ({
+      title,
+      description,
+      hideUnacknowledged,
+      showStatusHistory,
+      statusHistoryHours,
+    }) => {
       const { error } = await writeBoard({
         title,
         description,
         hideUnacknowledged: !!hideUnacknowledged,
+        showStatusHistory: !!showStatusHistory,
+        statusHistoryHours: historyPeriod(statusHistoryHours).hours,
       });
       if (error) console.error('Unable to save settings', error);
       return { error };
@@ -377,6 +386,8 @@ const Board = ({
       dataLoading={dataLoading}
       issuesLoading={issuesLoading}
       hideUnacknowledged={!!docData?.hideUnacknowledged}
+      showStatusHistory={!!docData?.showStatusHistory}
+      statusHistoryHours={historyPeriod(docData?.statusHistoryHours).hours}
       issuesVariant={issuesVariant}
       onCardClick={nav.onCardClick}
       onIssuesClick={nav.onIssuesClick}
@@ -403,6 +414,9 @@ const Board = ({
         savedTitle: docData?.title ?? '',
         savedDescription: docData?.description ?? '',
         savedHideUnacknowledged: !!docData?.hideUnacknowledged,
+        savedShowStatusHistory: !!docData?.showStatusHistory,
+        savedStatusHistoryHours: historyPeriod(docData?.statusHistoryHours)
+          .hours,
         savedIsDefault: isDefaultBoard,
         savedIssuesStyle: issuesRowStyle,
         otherDefaultBoardTitle: isDefaultBoard ? null : defaultBoardTitle,

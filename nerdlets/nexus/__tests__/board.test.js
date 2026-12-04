@@ -238,6 +238,8 @@ describe('Board', () => {
           title: 'My Board',
           description: 'desc',
           hideUnacknowledged: false,
+          showStatusHistory: false,
+          statusHistoryHours: 6,
         }),
       })
     );

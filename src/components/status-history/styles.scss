@@ -1,0 +1,106 @@
+@import '../variables.scss';
+
+.status-history {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+
+  .status-history-caption {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    // Keeps the row's height while loading, when the caption is empty.
+    min-height: 15px;
+    font-size: 11px;
+    color: #6B7682;
+
+    .summary {
+      font-weight: 600;
+      color: #475059;
+    }
+  }
+
+  .status-history-bars {
+    position: relative;
+    display: flex;
+    gap: 2px;
+    height: 18px;
+
+    .bar {
+      flex: 1;
+      min-width: 1px;
+      border-radius: 1.5px;
+      background: #E7E9E9;
+
+      &.success  { background: $status-success; }
+      &.warning  { background: $status-warning; }
+      &.critical { background: $status-critical; }
+      &.unknown  { background: $status-unknown; }
+
+      &:hover {
+        outline: 2px solid #1D252C;
+        outline-offset: 1px;
+      }
+    }
+  }
+
+  &.loading .bar {
+    animation: status-history-pulse 1.2s ease-in-out infinite;
+
+    &:hover { outline: none; }
+  }
+
+  .status-history-axis {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #8E99A4;
+  }
+
+  .status-history-tooltip {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    transform: translateX(-50%);
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    padding: 5px 8px;
+    border-radius: 4px;
+    background: #1D252C;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    font-size: 11px;
+    line-height: 1.45;
+    color: #FFFFFF;
+    white-space: nowrap;
+    pointer-events: none;
+
+    .tooltip-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: #E7E9E9;
+
+      &.success  { background: $status-success; }
+      &.warning  { background: $status-warning; }
+      &.critical { background: $status-critical; }
+      &.unknown  { background: $status-unknown; }
+    }
+
+    .tooltip-time {
+      color: #B9C0C6;
+    }
+  }
+}
+
+@keyframes status-history-pulse {
+  50% { opacity: 0.5; }
+}

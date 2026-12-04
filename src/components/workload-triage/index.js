@@ -62,6 +62,8 @@ const WorkloadTriage = ({
   expandToken,
   issuesLoading = false,
   hideUnacknowledged,
+  showStatusHistory,
+  statusHistoryHours,
   issuesVariant,
   onCardClick,
   onIssuesClick,
@@ -207,6 +209,8 @@ const WorkloadTriage = ({
             expandToken={expandToken}
             issuesLoading={issuesLoading}
             hideUnacknowledged={hideUnacknowledged}
+            showStatusHistory={showStatusHistory}
+            statusHistoryHours={statusHistoryHours}
             issuesVariant={issuesVariant}
             onCardClick={onCardClick}
             onIssuesClick={onIssuesClick}
@@ -244,6 +248,8 @@ WorkloadTriage.propTypes = {
   expandToken: PropTypes.number,
   issuesLoading: PropTypes.bool,
   hideUnacknowledged: PropTypes.bool,
+  showStatusHistory: PropTypes.bool,
+  statusHistoryHours: PropTypes.number,
   issuesVariant: PropTypes.oneOf(['solid']),
   onCardClick: PropTypes.func,
   onIssuesClick: PropTypes.func,

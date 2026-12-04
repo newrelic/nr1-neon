@@ -145,3 +145,28 @@ describe('WorkloadCard description', () => {
     expect(container.querySelector('.description')).toBeNull();
   });
 });
+
+describe('WorkloadCard status history', () => {
+  beforeEach(() =>
+    useNrqlQuery.mockImplementation(() => ({
+      data: [{ metadata: {}, data: [{ x: Date.now() - 60000, y: 0 }] }],
+      loading: false,
+      error: null,
+    }))
+  );
+  afterEach(() => useNrqlQuery.mockReset());
+
+  it('shows the strip when the board turns status history on', () => {
+    const { container } = render(
+      <WorkloadCard name="API" guid="wl-1" accountId={1} showStatusHistory />
+    );
+    expect(container.querySelector('.status-history')).not.toBeNull();
+  });
+
+  it('omits the strip by default', () => {
+    const { container } = render(
+      <WorkloadCard name="API" guid="wl-1" accountId={1} />
+    );
+    expect(container.querySelector('.status-history')).toBeNull();
+  });
+});

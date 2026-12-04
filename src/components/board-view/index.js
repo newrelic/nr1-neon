@@ -39,6 +39,8 @@ const BoardView = ({
   dataLoading,
   issuesLoading,
   hideUnacknowledged,
+  showStatusHistory,
+  statusHistoryHours,
   issuesVariant,
   onCardClick,
   onIssuesClick,
@@ -95,6 +97,8 @@ const BoardView = ({
               expandToken={expandToken}
               issuesLoading={dataLoading || issuesLoading}
               hideUnacknowledged={hideUnacknowledged}
+              showStatusHistory={showStatusHistory}
+              statusHistoryHours={statusHistoryHours}
               issuesVariant={issuesVariant}
               onCardClick={onCardClick}
               onIssuesClick={onIssuesClick}
@@ -137,6 +141,8 @@ const BoardView = ({
         savedTitle={settingsModal.savedTitle}
         savedDescription={settingsModal.savedDescription}
         savedHideUnacknowledged={settingsModal.savedHideUnacknowledged}
+        savedShowStatusHistory={settingsModal.savedShowStatusHistory}
+        savedStatusHistoryHours={settingsModal.savedStatusHistoryHours}
         savedIsDefault={settingsModal.savedIsDefault}
         savedIssuesStyle={settingsModal.savedIssuesStyle}
         otherDefaultBoardTitle={settingsModal.otherDefaultBoardTitle}
@@ -215,6 +221,8 @@ BoardView.propTypes = {
   dataLoading: PropTypes.bool,
   issuesLoading: PropTypes.bool,
   hideUnacknowledged: PropTypes.bool,
+  showStatusHistory: PropTypes.bool,
+  statusHistoryHours: PropTypes.number,
   issuesVariant: PropTypes.oneOf(['solid']),
   onCardClick: PropTypes.func,
   onIssuesClick: PropTypes.func,
