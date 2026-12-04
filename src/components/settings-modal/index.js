@@ -13,7 +13,12 @@ import {
 import Modal from '../modal';
 import IssuesButton from '../issues-button';
 import SegmentedControl from '../segmented-control';
-import { DEFAULT_HISTORY_HOURS, HISTORY_PERIODS } from '../../utils';
+import {
+  DEFAULT_HISTORY_HOURS,
+  DEFAULT_REFRESH_MINUTES,
+  HISTORY_PERIODS,
+  REFRESH_INTERVALS,
+} from '../../utils';
 
 // Issues row style options shown in the User settings picker. `variant` maps to
 // IssuesButton's prop (undefined = the default light tile).
@@ -23,7 +28,8 @@ const ISSUES_STYLE_OPTIONS = [
 ];
 
 // Board settings: edit the board's title/description, toggle the unacknowledged
-// count and the cards' status history, and delete the board. The workloads picker lives in WorkloadsModal.
+// count and the cards' status history, pick the auto-refresh interval, and
+// delete the board. The workloads picker lives in WorkloadsModal.
 // Deleting repurposes this same modal: the settings panel slides out and a
 // confirmation panel slides in (see styles.scss / .settings-slider).
 const SettingsModal = ({
@@ -38,6 +44,7 @@ const SettingsModal = ({
   savedHideUnacknowledged = false,
   savedShowStatusHistory = false,
   savedStatusHistoryHours = DEFAULT_HISTORY_HOURS,
+  savedAutoRefreshMinutes = DEFAULT_REFRESH_MINUTES,
   savedIsDefault = false,
   savedIssuesStyle = 'default',
   otherDefaultBoardTitle = null,
@@ -52,6 +59,9 @@ const SettingsModal = ({
   );
   const [statusHistoryHours, setStatusHistoryHours] = useState(
     savedStatusHistoryHours
+  );
+  const [autoRefreshMinutes, setAutoRefreshMinutes] = useState(
+    savedAutoRefreshMinutes
   );
   const [isDefault, setIsDefault] = useState(savedIsDefault);
   const [issuesStyle, setIssuesStyle] = useState(savedIssuesStyle);
@@ -71,6 +81,7 @@ const SettingsModal = ({
       setHideUnacknowledged(savedHideUnacknowledged);
       setShowStatusHistory(savedShowStatusHistory);
       setStatusHistoryHours(savedStatusHistoryHours);
+      setAutoRefreshMinutes(savedAutoRefreshMinutes);
       setIsDefault(savedIsDefault);
       setIssuesStyle(savedIssuesStyle);
       setEditingTitle(false);
@@ -91,6 +102,7 @@ const SettingsModal = ({
     hideUnacknowledged !== savedHideUnacknowledged ||
     showStatusHistory !== savedShowStatusHistory ||
     statusHistoryHours !== savedStatusHistoryHours ||
+    autoRefreshMinutes !== savedAutoRefreshMinutes ||
     isDefault !== savedIsDefault ||
     issuesStyle !== savedIssuesStyle;
 
@@ -109,6 +121,7 @@ const SettingsModal = ({
         hideUnacknowledged,
         showStatusHistory,
         statusHistoryHours,
+        autoRefreshMinutes,
       });
       if (result?.error) {
         setSaveError(result.error);
@@ -138,6 +151,7 @@ const SettingsModal = ({
     hideUnacknowledged,
     showStatusHistory,
     statusHistoryHours,
+    autoRefreshMinutes,
     isDefault,
     savedIsDefault,
     issuesStyle,
@@ -275,6 +289,23 @@ const SettingsModal = ({
                     />
                   </div>
                 )}
+                <div className="auto-refresh-field">
+                  <span className="field-label">Auto-refresh</span>
+                  <span className="field-description">
+                    How often the board reloads statuses, issues, KPIs and
+                    status history. Paused while the board is in a background
+                    tab.
+                  </span>
+                  <SegmentedControl
+                    options={REFRESH_INTERVALS.map((i) => ({
+                      value: i.minutes,
+                      label: i.label,
+                    }))}
+                    value={autoRefreshMinutes}
+                    onChange={setAutoRefreshMinutes}
+                    ariaLabel="Auto-refresh interval"
+                  />
+                </div>
               </div>
 
               <div className="settings-section">
@@ -420,6 +451,7 @@ SettingsModal.propTypes = {
   savedHideUnacknowledged: PropTypes.bool,
   savedShowStatusHistory: PropTypes.bool,
   savedStatusHistoryHours: PropTypes.number,
+  savedAutoRefreshMinutes: PropTypes.number,
   savedIsDefault: PropTypes.bool,
   savedIssuesStyle: PropTypes.oneOf(['default', 'solid']),
   otherDefaultBoardTitle: PropTypes.string,

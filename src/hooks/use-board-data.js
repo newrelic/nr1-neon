@@ -1,16 +1,20 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useAccountStorageMutation, useAccountStorageQuery } from 'nr1';
 
+import useAutoRefresh from './use-auto-refresh';
 import useDataManager from './use-data-manager';
 import useAlertingEntitiesIssues from './use-alerting-entities-issues';
-import { mergeData } from '../utils';
+import { mergeData, refreshInterval } from '../utils';
 import { BOARDS_STORE } from '../constants';
 
 // Board data layer: loads the board document, its workload statuses and the
 // alerting issues for those workloads, and exposes a merged `rootGrid` (the
 // top-level workload grid) plus a merge-write helper for the board doc.
-export const useBoardData = (boardId, accountId) => {
+// Statuses and issues refresh together on the board's refresh tick (the
+// Refresh button, plus the board's auto-refresh interval unless `paused`);
+// `refreshKey` is exposed so the rest of the board can follow the same tick.
+export const useBoardData = (boardId, accountId, { paused = false } = {}) => {
   const {
     loading: docLoading,
     error: docError,
@@ -31,21 +35,47 @@ export const useBoardData = (boardId, accountId) => {
     [docData]
   );
 
+  const autoRefreshMinutes = refreshInterval(
+    docData?.autoRefreshMinutes
+  ).minutes;
+  const {
+    refreshKey,
+    refresh: refreshData,
+    busyRef,
+  } = useAutoRefresh({ intervalMinutes: autoRefreshMinutes, paused });
+
   const {
     loading: dataLoading,
+    refreshing: dataRefreshing,
     error: dataError,
     data,
-    refresh: refreshData,
-  } = useDataManager(workloadGuids);
+  } = useDataManager(workloadGuids, refreshKey);
 
   const {
     data: issuesData,
     loading: issuesLoading,
+    refreshing: issuesRefreshing,
     error: issuesError,
   } = useAlertingEntitiesIssues({
     data,
     skip: dataLoading || !data || data.length === 0,
+    refreshKey,
   });
+
+  // A refresh tick that lands mid-load waits for it rather than stacking.
+  const busy =
+    docLoading ||
+    dataLoading ||
+    !!dataRefreshing ||
+    issuesLoading ||
+    !!issuesRefreshing;
+  busyRef.current = busy;
+
+  // When the statuses and issues last finished loading.
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
+  useEffect(() => {
+    if (!busy) setLastUpdatedAt(Date.now());
+  }, [busy]);
 
   const rootGrid = useMemo(
     () => mergeData(data, issuesData),
@@ -78,6 +108,10 @@ export const useBoardData = (boardId, accountId) => {
     dataLoading,
     dataError,
     refreshData,
+    refreshKey,
+    refreshing: !!dataRefreshing || !!issuesRefreshing,
+    lastUpdatedAt,
+    autoRefreshMinutes,
     issuesData,
     issuesLoading,
     issuesError,

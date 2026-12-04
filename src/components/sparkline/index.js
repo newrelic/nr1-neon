@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 
-import { useNrqlQuery } from 'nr1';
+import { useNrqlData } from '../../hooks';
 
 const PAD = 4; // vertical padding in SVG units to keep the line from touching the top/bottom edges
 const W = 100; // viewBox width in SVG units; using 100 makes svgX values equal percentages, simplifying HTML overlay positioning
@@ -41,7 +41,7 @@ function formatValue(v) {
 }
 
 const Sparkline = ({ accountId, query, height = 44 }) => {
-  const { data, loading } = useNrqlQuery({ accountIds: [accountId], query });
+  const { data, loading } = useNrqlData({ accountId, query });
 
   const pts = useMemo(() => {
     const series = data?.[0]?.data;

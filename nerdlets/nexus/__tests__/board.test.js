@@ -15,14 +15,19 @@ import * as nr1 from 'nr1';
 import Board from '../board';
 import { AppContext } from '../../../src/contexts';
 
+// KPI previews run live NRQL; keep them idle so no result lands after a test.
+jest.mock('../../../src/hooks/use-nrql-data', () => () => ({
+  data: null,
+  loading: false,
+  error: null,
+}));
+
 const hooksModule = { useDataManager, useAlertingEntitiesIssues };
 
-const stableRefresh = jest.fn();
 const stableDataManagerReturn = {
   data: [],
   loading: false,
   error: null,
-  refresh: stableRefresh,
 };
 const stableIssuesReturn = { data: [], loading: false, error: null };
 
@@ -200,11 +205,135 @@ describe('Board', () => {
     expect(cfg.actionControlButtons).toEqual([]);
   });
 
-  it('wires the Refresh action button to the data manager refresh', () => {
+  // The refreshKey the board last handed to the status loader.
+  const lastRefreshKey = () =>
+    hooksModule.useDataManager.mock.calls.slice(-1)[0][1];
+
+  it('re-fetches statuses and issues on the same tick when Refresh is clicked', () => {
     renderBoard();
+    expect(lastRefreshKey()).toBe(0);
     const cfg = nr1.nerdlet.setConfig.mock.calls.slice(-1)[0][0];
-    cfg.actionControlButtons[0].onClick();
-    expect(stableRefresh).toHaveBeenCalled();
+    act(() => cfg.actionControlButtons[0].onClick());
+    expect(lastRefreshKey()).toBe(1);
+    expect(
+      hooksModule.useAlertingEntitiesIssues.mock.calls.slice(-1)[0][0]
+    ).toEqual(expect.objectContaining({ refreshKey: 1 }));
+  });
+
+  describe('auto-refresh', () => {
+    const MINUTE = 60 * 1000;
+    const setRefreshDoc = (extra = {}) =>
+      setBoardDoc({ id: 'b-1', title: 'My Board', start: [], ...extra });
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('refreshes every 5 minutes on boards saved without an interval', () => {
+      setRefreshDoc();
+      renderBoard();
+      act(() => jest.advanceTimersByTime(5 * MINUTE - 1000));
+      expect(lastRefreshKey()).toBe(0);
+      act(() => jest.advanceTimersByTime(1000));
+      expect(lastRefreshKey()).toBe(1);
+      act(() => jest.advanceTimersByTime(5 * MINUTE));
+      expect(lastRefreshKey()).toBe(2);
+    });
+
+    it('follows the saved interval, and never ticks when it is off', () => {
+      setRefreshDoc({ autoRefreshMinutes: 15 });
+      const { unmount } = renderBoard();
+      act(() => jest.advanceTimersByTime(10 * MINUTE));
+      expect(lastRefreshKey()).toBe(0);
+      act(() => jest.advanceTimersByTime(5 * MINUTE));
+      expect(lastRefreshKey()).toBe(1);
+      unmount();
+
+      setRefreshDoc({ autoRefreshMinutes: 0 });
+      renderBoard();
+      act(() => jest.advanceTimersByTime(60 * MINUTE));
+      expect(lastRefreshKey()).toBe(0);
+    });
+
+    it('holds off while Settings is open and catches up once it closes', () => {
+      setRefreshDoc();
+      renderBoard();
+      openViaButton('Settings');
+      act(() => jest.advanceTimersByTime(6 * MINUTE));
+      expect(lastRefreshKey()).toBe(0);
+      act(() =>
+        fireEvent.click(
+          within(
+            document.querySelector('.board-settings .settings-panel')
+          ).getByText('Cancel')
+        )
+      );
+      act(() => jest.advanceTimersByTime(0));
+      expect(lastRefreshKey()).toBe(1);
+    });
+
+    it('waits for a load still in flight instead of stacking another', () => {
+      setRefreshDoc();
+      setHookDefaults({ useAlertingEntitiesIssues: { refreshing: true } });
+      renderBoard();
+      act(() => jest.advanceTimersByTime(5 * MINUTE));
+      expect(lastRefreshKey()).toBe(0);
+      setHookDefaults();
+      // Re-render so the board sees the load finish, then the retry fires.
+      openViaButton('Expand all');
+      act(() => jest.advanceTimersByTime(30 * 1000));
+      expect(lastRefreshKey()).toBe(1);
+    });
+
+    it('pauses in a background tab and refreshes on return if overdue', () => {
+      setRefreshDoc();
+      renderBoard();
+      const setHidden = (hidden) => {
+        Object.defineProperty(document, 'hidden', {
+          configurable: true,
+          get: () => hidden,
+        });
+        act(() => document.dispatchEvent(new Event('visibilitychange')));
+      };
+      setHidden(true);
+      act(() => jest.advanceTimersByTime(20 * MINUTE));
+      expect(lastRefreshKey()).toBe(0);
+      setHidden(false);
+      act(() => jest.advanceTimersByTime(0));
+      expect(lastRefreshKey()).toBe(1);
+      delete document.hidden;
+    });
+
+    it('saves the chosen interval to the board doc', async () => {
+      setRefreshDoc({ autoRefreshMinutes: 10 });
+      renderBoard();
+      openViaButton('Settings');
+      const panel = within(document.querySelector('.board-settings'));
+      fireEvent.click(panel.getByRole('radio', { name: 'Off' }));
+      await act(async () => {
+        fireEvent.click(panel.getByText('Save'));
+      });
+      expect(nr1.__docWriteFn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          document: expect.objectContaining({ autoRefreshMinutes: 0 }),
+        })
+      );
+    });
+  });
+
+  it('keeps the board up while a refresh replaces its data', () => {
+    const workloads = () => [
+      { guid: 'wl-1', name: 'API', status: 'OPERATIONAL', children: [] },
+    ];
+    setBoardDoc({ id: 'b-1', title: 'My Board', start: [{ guid: 'wl-1' }] });
+    setHookDefaults({ useDataManager: { data: workloads() } });
+    const { container } = renderBoard();
+    const card = container.querySelector('.workload-card');
+    setHookDefaults({ useDataManager: { data: workloads() } });
+    const cfg = nr1.nerdlet.setConfig.mock.calls.slice(-1)[0][0];
+    act(() => cfg.actionControlButtons[0].onClick());
+    // Same DOM node: the board wasn't swapped for the loading state.
+    expect(container.querySelector('.workload-card')).toBe(card);
+    expect(screen.getByRole('status')).toHaveTextContent(/^Updated /);
   });
 
   const openViaButton = (label) => {

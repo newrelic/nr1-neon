@@ -416,6 +416,15 @@ const NerdGraphQuery = {
     NO_CACHE: 'no-cache',
   },
 };
+const NrqlQuery = {
+  query: jest.fn(async () => ({ data: null, error: null })),
+  FETCH_POLICY_TYPE: {
+    CACHE_FIRST: 'cache-first',
+    NETWORK_ONLY: 'network-only',
+    NO_CACHE: 'no-cache',
+  },
+};
+
 const EntitiesByGuidsQuery = {
   query: jest.fn(async () => ({ data: { entities: [] }, error: null })),
 };
@@ -459,6 +468,7 @@ module.exports = {
   navigation,
   nerdlet,
   NerdGraphQuery,
+  NrqlQuery,
   PlatformStateContext,
   Popover,
   PopoverBody,
