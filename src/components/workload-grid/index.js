@@ -22,6 +22,8 @@ const WorkloadGrid = ({
   workloads,
   issuesLoading = false,
   hideUnacknowledged = false,
+  showStatusHistory = false,
+  statusHistoryHours,
   issuesVariant,
   tagsByGuid = {},
   teamEntitiesByGuid = {},
@@ -110,11 +112,15 @@ const WorkloadGrid = ({
               className={`grid-item${minimized ? ' minimized' : ''}`}
             >
               <WorkloadCard
+                guid={workload.guid}
+                accountId={workload.accountId}
                 name={workload.name}
                 status={workload.status}
                 issuesCount={issuesCount}
                 unacknowledgedCount={unacknowledgedCount}
                 hideUnacknowledged={hideUnacknowledged}
+                showStatusHistory={showStatusHistory}
+                statusHistoryHours={statusHistoryHours}
                 issuesVariant={issuesVariant}
                 issues={issues}
                 issuesLoading={issuesLoading}
@@ -145,6 +151,9 @@ WorkloadGrid.propTypes = {
   workloads: PropTypes.array,
   issuesLoading: PropTypes.bool,
   hideUnacknowledged: PropTypes.bool,
+  // Board setting: show the status history strip on every card (off by default).
+  showStatusHistory: PropTypes.bool,
+  statusHistoryHours: PropTypes.number,
   issuesVariant: PropTypes.oneOf(['solid']),
   tagsByGuid: PropTypes.object,
   teamEntitiesByGuid: PropTypes.object,

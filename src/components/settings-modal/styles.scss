@@ -123,6 +123,19 @@
     border-top: 1px solid #F4F5F6;
   }
 
+  // Sits under the "Show status history" switch, aligned with its description.
+  .history-period-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: -4px;
+
+    .field-label {
+      font-size: 12px;
+      color: #475059;
+    }
+  }
+
   .settings-section {
     flex-shrink: 0;
     display: flex;

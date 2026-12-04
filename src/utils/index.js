@@ -4,3 +4,4 @@ export * from './kpi';
 export * from './issues';
 export * from './datetime';
 export * from './boards';
+export * from './status-history';
