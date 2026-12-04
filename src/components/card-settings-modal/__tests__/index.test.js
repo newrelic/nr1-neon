@@ -48,3 +48,33 @@ describe('CardSettingsModal heroes', () => {
     );
   });
 });
+
+describe('CardSettingsModal editing', () => {
+  it('saves a KPI without thresholds or unit once they are cleared', async () => {
+    const onSave = jest.fn(async () => ({}));
+    renderModal({
+      savedKpis: [
+        {
+          ...kpi('a'),
+          unit: '%',
+          thresholds: { direction: 'above', warning: 1, critical: 5 },
+        },
+      ],
+      onSave,
+    });
+    fireEvent.click(screen.getByRole('button', { name: /edit a/i }));
+    const clear = (label) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value: '' } });
+    clear('Warning threshold');
+    clear('Critical threshold');
+    clear('Unit (optional)');
+    fireEvent.click(screen.getByText('Update KPI'));
+    await act(async () => {
+      fireEvent.click(screen.getByText('Save'));
+    });
+    const [saved] = onSave.mock.calls[0][0].kpis;
+    expect(saved).not.toHaveProperty('thresholds');
+    expect(saved).not.toHaveProperty('unit');
+    expect(saved).toMatchObject({ id: 'a', label: 'a', query: 'q_a' });
+  });
+});
