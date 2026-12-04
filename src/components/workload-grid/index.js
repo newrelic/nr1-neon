@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 
 import WorkloadCard from '../workload-card';
+import { useMasonry } from '../../hooks';
 import { FADE_PHASES, FADE_TIME_MS } from '../../constants';
 
 const getWorkloadId = (workload, index = 0) => {
@@ -40,8 +41,9 @@ const WorkloadGrid = ({
   const [displayedWorkloads, setDisplayedWorkloads] = useState(workloads);
   const [fadePhase, setFadePhase] = useState(FADE_PHASES.IDLE);
   const displayedWorkloadsRef = useRef(displayedWorkloads);
-  const itemRefs = useRef(new Map());
+  const gridRef = useRef(null);
   displayedWorkloadsRef.current = displayedWorkloads;
+  useMasonry(gridRef);
 
   useEffect(() => {
     const currentDisplayed = displayedWorkloadsRef.current;
@@ -86,7 +88,7 @@ const WorkloadGrid = ({
         fadePhase !== FADE_PHASES.IDLE ? fadePhase : ''
       }`}
     >
-      <div className="workload-grid">
+      <div className="workload-grid" ref={gridRef}>
         {displayedWorkloads.map((workload, index) => {
           const issues = workload.issues ?? [];
           const { issuesCount, unacknowledgedCount } = summarizeIssues(issues);
@@ -106,11 +108,6 @@ const WorkloadGrid = ({
             <div
               key={getWorkloadId(workload, index)}
               className={`grid-item${minimized ? ' minimized' : ''}`}
-              ref={(el) => {
-                const id = getWorkloadId(workload, index);
-                if (el) itemRefs.current.set(id, el);
-                else itemRefs.current.delete(id);
-              }}
             >
               <WorkloadCard
                 name={workload.name}

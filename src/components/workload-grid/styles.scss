@@ -1,3 +1,6 @@
+$reflow-duration: 340ms;
+$reflow-easing: cubic-bezier(0.22, 0.61, 0.36, 1);
+
 .grid-wrapper {
   transition: opacity 160ms ease-out, transform 240ms ease-out;
 
@@ -10,19 +13,41 @@
     transform: translateY(8px);
   }
 
+  // Masonry: useMasonry spans each item across 1px row tracks to match its
+  // height; column-gap doubles as the vertical gap between stacked cards.
   .workload-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 12px;
+    grid-auto-rows: 1px;
+    column-gap: 12px;
+    row-gap: 0;
 
     .grid-item {
+      // Size to content so the measured height is the card's natural height.
+      align-self: start;
       will-change: transform;
-      transition: transform 340ms cubic-bezier(0.22, 0.61, 0.36, 1);
+      transition: transform $reflow-duration $reflow-easing;
 
-      // Don't stretch a minimized card to a full card's height when the two
-      // share a row.
-      &.minimized {
-        align-self: start;
+      // useMasonry holds a resized card at its old height and releases it to
+      // the new one in step with the cards around it. Clip the content the
+      // card hasn't grown to reveal yet at its bottom border, leaving room for
+      // the issues row past its left edge and a notch for the KPI pill that
+      // straddles the bottom border's center.
+      &.resizing > .workload-card {
+        $out: 16px;
+        $pill-half-width: 44px;
+        $pill-overhang: 14px;
+        transition: height $reflow-duration $reflow-easing;
+        clip-path: polygon(
+          (-$out) (-$out),
+          calc(100% + #{$out}) (-$out),
+          calc(100% + #{$out}) 100%,
+          calc(50% + #{$pill-half-width}) 100%,
+          calc(50% + #{$pill-half-width}) calc(100% + #{$pill-overhang}),
+          calc(50% - #{$pill-half-width}) calc(100% + #{$pill-overhang}),
+          calc(50% - #{$pill-half-width}) 100%,
+          (-$out) 100%
+        );
       }
     }
   }
