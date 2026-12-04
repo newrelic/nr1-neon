@@ -1,3 +1,11 @@
+## [1.5.1](https://github.com/newrelic/nr1-neon/compare/v1.5.0...v1.5.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* allow clearing a KPI's thresholds and unit ([4067fa4](https://github.com/newrelic/nr1-neon/commit/4067fa4e3772aeddeddeb3c4ff139cd131ab466f))
+* show hero deltas with thresholds; threshold badge on hero labels ([17318ec](https://github.com/newrelic/nr1-neon/commit/17318ec0c6dcea06bdf0bec6d1b967fc2a912d69))
+
 # [1.5.0](https://github.com/newrelic/nr1-neon/compare/v1.4.1...v1.5.0) (2026-12-02)
 
 
