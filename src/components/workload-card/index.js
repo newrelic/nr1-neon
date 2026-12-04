@@ -151,12 +151,12 @@ const WorkloadCard = ({
     );
   }
 
-  // Clicks on the header actions menu or the KPI bar shouldn't drill into the
-  // card. We can't stopPropagation on the menu wrapper — that would also swallow
-  // the click before Popover's own listeners see it — so guard the drill-in
-  // here instead.
+  // Clicks on the header actions menu, the KPI bar or a hero's threshold badge
+  // shouldn't drill into the card. We can't stopPropagation on the menu
+  // wrapper — that would also swallow the click before Popover's own listeners
+  // see it — so guard the drill-in here instead.
   const handleCardClick = (e) => {
-    if (e.target.closest?.('.card-actions, .kpi-bar')) return;
+    if (e.target.closest?.('.card-actions, .kpi-bar, .hero-threshold')) return;
     onClick?.(e);
   };
 

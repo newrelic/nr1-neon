@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 
 import { Icon } from 'nr1';
@@ -12,51 +12,53 @@ import {
 import { useKpiValue } from '../../hooks';
 import { MAX_HERO_KPIS } from '../../constants';
 
-// Filled circle check for KPIs within their thresholds, drawn to pair with
-// nr1's filled critical / warning state icons.
-const OkIcon = () => (
-  <svg className="hero-ok-icon" viewBox="0 0 16 16" aria-hidden="true">
-    <circle cx="8" cy="8" r="7" fill="currentColor" />
-    <path
-      d="M4.8 8.3 7 10.4l4.3-4.6"
-      fill="none"
-      stroke="#fff"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
 const STATE_ICONS = {
   critical: Icon.TYPE.INTERFACE__STATE__CRITICAL__WEIGHT_BOLD,
   warning: Icon.TYPE.INTERFACE__STATE__WARNING__WEIGHT_BOLD,
+  ok: Icon.TYPE.INTERFACE__SIGN__CHECKMARK__V_ALTERNATE__WEIGHT_BOLD,
 };
 
-// The caption under a hero's number. With thresholds it's an outline pill: the
-// state icon (critical / warning / check) plus the crossed limit or the normal
-// range, in muted text so the icon carries the state. Without thresholds it
-// falls back to the comparison delta; with neither it's left empty (the grid
-// row keeps its height so numbers stay aligned).
-const HeroCaption = ({ value, compareValue, def }) => {
-  const caption = thresholdCaption(value, def.thresholds, def.unit);
-  if (caption) {
-    return (
-      <span
-        className={`hero-caption-pill ${caption.state}`}
-        title={caption.title}
-      >
-        <span className="hero-caption-icon">
-          {caption.state === 'ok' ? (
-            <OkIcon />
-          ) : (
-            <Icon type={STATE_ICONS[caption.state]} />
-          )}
-        </span>
+// Threshold state for a hero, pinned to the top-right of its label. Collapsed
+// it's just the state icon (critical / warning / check) in a light outline
+// circle, so the number stays the focus. Hover, keyboard focus or a tap opens
+// it: the pill widens leftward from its right edge, sliding the icon left and
+// revealing the limit ("≥ 5%") or normal range ("< 1%") to the icon's right.
+// It grows over the label, never the number.
+const ThresholdBadge = ({ caption }) => {
+  // Tap-to-open for touch screens, where there's no hover.
+  const [open, setOpen] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`u-unstyledButton hero-threshold ${caption.state}${
+        open ? ' is-open' : ''
+      }`}
+      aria-label={caption.title}
+      onClick={() => setOpen((prev) => !prev)}
+      onBlur={() => setOpen(false)}
+    >
+      <span className="hero-threshold-icon">
+        <Icon type={STATE_ICONS[caption.state]} />
+      </span>
+      <span className="hero-threshold-limit" aria-hidden="true">
         {caption.text}
       </span>
-    );
-  }
+    </button>
+  );
+};
+
+ThresholdBadge.propTypes = {
+  caption: PropTypes.shape({
+    state: PropTypes.oneOf(['critical', 'warning', 'ok']).isRequired,
+    text: PropTypes.string.isRequired,
+    title: PropTypes.string.isRequired,
+  }).isRequired,
+};
+
+// The comparison delta under a hero's number (from a COMPARE WITH query), toned
+// like the KPI rows. Empty without one; the grid row keeps its height so the
+// numbers stay aligned.
+const HeroDelta = ({ value, compareValue, def }) => {
   const delta = computeDelta(value, compareValue);
   if (!delta) return null;
   return (
@@ -76,7 +78,7 @@ const HeroCaption = ({ value, compareValue, def }) => {
   );
 };
 
-HeroCaption.propTypes = {
+HeroDelta.propTypes = {
   value: PropTypes.number,
   compareValue: PropTypes.number,
   def: PropTypes.object.isRequired,
@@ -95,8 +97,11 @@ const HeroKpi = ({ def }) => {
 
   return (
     <div className="hero-kpi">
-      <div className="hero-label" title={def.label}>
-        {def.label}
+      <div className={`hero-label${caption ? ' has-threshold' : ''}`}>
+        <span className="hero-label-text" title={def.label}>
+          {def.label}
+        </span>
+        {caption && <ThresholdBadge caption={caption} />}
       </div>
       <div
         className={`hero-value${severity ? ` ${severity}` : ''}`}
@@ -106,7 +111,7 @@ const HeroKpi = ({ def }) => {
         {def.unit && <span className="unit">{def.unit}</span>}
       </div>
       <div className="hero-caption">
-        <HeroCaption value={value} compareValue={compareValue} def={def} />
+        <HeroDelta value={value} compareValue={compareValue} def={def} />
       </div>
     </div>
   );
@@ -116,8 +121,9 @@ HeroKpi.propTypes = {
   def: PropTypes.object.isRequired,
 };
 
-// Up to three featured KPIs shown side by side as big numbers, each with a
-// short caption. Every hero runs its own query, like the KPI rows.
+// Up to three featured KPIs shown side by side as big numbers, each with its
+// threshold state and comparison delta. Every hero runs its own query, like the
+// KPI rows.
 const HeroKpis = ({ defs = [] }) => {
   const heroes = defs.slice(0, MAX_HERO_KPIS);
   if (heroes.length === 0) return null;

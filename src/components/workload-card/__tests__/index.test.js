@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 
 import { useNrqlQuery } from 'nr1';
 
@@ -71,7 +71,7 @@ describe('WorkloadCard KPI thresholds', () => {
       heroKpiIds: ['apdex', 'errors'],
       pinnedKpiIds: ['errors', 'apdex'],
     });
-    const labels = [...container.querySelectorAll('.hero-label')].map(
+    const labels = [...container.querySelectorAll('.hero-label-text')].map(
       (el) => el.textContent
     );
     expect(labels).toEqual(['errors', 'apdex']);
@@ -84,17 +84,30 @@ describe('WorkloadCard KPI thresholds', () => {
     expect(rowLabels).not.toContain('apdex');
   });
 
-  it('highlights a breaching hero with its value color and a caption pill', () => {
+  it('highlights a breaching hero with its value color and a threshold badge', () => {
     mockValues({ throughput: 1200, errors: 9, apdex: 0.95 });
     const { container } = renderCard({
       heroKpiIds: ['errors'],
       pinnedKpiIds: ['errors'],
     });
     expect(container.querySelector('.hero-value')).toHaveClass('critical');
-    const pill = container.querySelector('.hero-caption-pill');
-    expect(pill).toHaveClass('critical');
-    expect(pill).toHaveTextContent('≥ 5');
-    expect(pill).toHaveAttribute('title', 'Critical: ≥ 5');
+    const badge = container.querySelector('.hero-threshold');
+    expect(badge).toHaveClass('critical');
+    expect(badge).toHaveAccessibleName('Critical: ≥ 5');
+  });
+
+  it("doesn't drill into the card when its threshold badge is tapped", () => {
+    mockValues({ throughput: 1200, errors: 9, apdex: 0.95 });
+    const onClick = jest.fn();
+    const { container } = renderCard({
+      heroKpiIds: ['errors'],
+      pinnedKpiIds: ['errors'],
+      onClick,
+    });
+    fireEvent.click(container.querySelector('.hero-threshold'));
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.click(container.querySelector('.hero-value'));
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it('shows at most three heroes', () => {

@@ -133,8 +133,11 @@ const CardSettingsModal = ({
 
   const commitKpi = useCallback((kpi) => {
     setWorkingKpis((prev) => {
+      // The editor returns the complete definition (it starts from the saved
+      // one), so replace rather than merge: merging would resurrect fields the
+      // user cleared, like thresholds or the unit.
       if (kpi.id && prev.some((k) => k.id === kpi.id)) {
-        return prev.map((k) => (k.id === kpi.id ? { ...k, ...kpi } : k));
+        return prev.map((k) => (k.id === kpi.id ? kpi : k));
       }
       return [...prev, { ...kpi, id: kpi.id || generateId() }];
     });
