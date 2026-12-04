@@ -4,6 +4,7 @@ import {
   historyPeriod,
   statusHistoryQuery,
   toStatusBuckets,
+  toStatusSegments,
 } from '../status-history';
 
 const MIN = 60 * 1000;
@@ -69,6 +70,37 @@ describe('toStatusBuckets', () => {
     expect(toStatusBuckets(undefined)).toEqual([]);
     expect(toStatusBuckets([])).toEqual([]);
     expect(toStatusBuckets([{ data: [{ y: 3 }] }])).toEqual([]);
+  });
+});
+
+describe('toStatusSegments', () => {
+  it('merges adjacent buckets in the same status, gaps included', () => {
+    const buckets = toStatusBuckets15(series([0, 0, null, null, 3]));
+    expect(toStatusSegments(buckets, T0 + 75 * MIN)).toEqual([
+      { from: T0, to: T0 + 30 * MIN, status: 'OPERATIONAL' },
+      { from: T0 + 30 * MIN, to: T0 + 60 * MIN, status: null },
+      { from: T0 + 60 * MIN, to: T0 + 75 * MIN, status: 'DISRUPTED' },
+    ]);
+  });
+
+  it('ends the last segment at now, inside its bucket', () => {
+    const buckets = toStatusBuckets15(series([0, 3]));
+    const segments = toStatusSegments(buckets, T0 + 20 * MIN);
+    expect(segments[1]).toEqual({
+      from: T0 + 15 * MIN,
+      to: T0 + 20 * MIN,
+      status: 'DISRUPTED',
+    });
+  });
+
+  it('does not mutate the buckets', () => {
+    const buckets = toStatusBuckets15(series([0, 0]));
+    toStatusSegments(buckets, T0 + 30 * MIN);
+    expect(buckets[0].to).toBe(T0 + 15 * MIN);
+  });
+
+  it('returns nothing for no buckets', () => {
+    expect(toStatusSegments([], T0)).toEqual([]);
   });
 });
 

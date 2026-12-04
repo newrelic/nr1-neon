@@ -6,51 +6,51 @@
   gap: 4px;
   font-variant-numeric: tabular-nums;
 
-  .status-history-caption {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-    // Keeps the row's height while loading, when the caption is empty.
-    min-height: 15px;
-    font-size: 11px;
-    color: #6B7682;
-
-    .summary {
-      font-weight: 600;
-      color: #475059;
-    }
-  }
-
-  .status-history-bars {
+  // An 8px band; each segment is a taller transparent hit target with the
+  // band drawn in ::before, and the negative margin keeps the layout at 8px.
+  .status-history-ribbon {
     position: relative;
     display: flex;
     gap: 2px;
-    height: 18px;
+    margin: -5px 0;
 
-    .bar {
-      flex: 1;
-      min-width: 1px;
-      border-radius: 1.5px;
-      background: #E7E9E9;
+    .segment {
+      position: relative;
+      flex-basis: 0;
+      min-width: 2px;
+      height: 18px;
 
-      &.success  { background: $status-success; }
-      &.warning  { background: $status-warning; }
-      &.critical { background: $status-critical; }
-      &.unknown  { background: $status-unknown; }
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 5px;
+        height: 8px;
+        background: #E7E9E9;
+      }
 
-      &:hover {
+      &:first-child::before { border-radius: 4px 0 0 4px; }
+      &:last-of-type::before { border-radius: 0 4px 4px 0; }
+      &:first-child:last-of-type::before { border-radius: 4px; }
+
+      &.success::before  { background: $status-success; }
+      &.warning::before  { background: $status-warning; }
+      &.critical::before { background: $status-critical; }
+      &.unknown::before  { background: $status-unknown; }
+
+      &:hover::before {
         outline: 2px solid #1D252C;
         outline-offset: 1px;
       }
     }
   }
 
-  &.loading .bar {
+  &.loading .segment::before {
     animation: status-history-pulse 1.2s ease-in-out infinite;
-
-    &:hover { outline: none; }
   }
+
+  &.loading .segment:hover::before { outline: none; }
 
   .status-history-axis {
     display: flex;
@@ -61,7 +61,7 @@
 
   .status-history-tooltip {
     position: absolute;
-    bottom: calc(100% + 6px);
+    bottom: calc(100% + 1px);
     transform: translateX(-50%);
     z-index: 4;
     display: flex;

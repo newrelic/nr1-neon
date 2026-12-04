@@ -46,6 +46,21 @@ export const toStatusBuckets = (data, bucketMinutes) => {
     .filter((b) => typeof b.from === 'number');
 };
 
+// Merges adjacent buckets in the same status into ribbon segments
+// ({ from, to, status }), with the last one ending at `now` rather than at its
+// bucket's end.
+export const toStatusSegments = (buckets, now) => {
+  const segments = [];
+  buckets.forEach((b) => {
+    const last = segments[segments.length - 1];
+    if (last && last.status === b.status) last.to = b.to;
+    else segments.push({ ...b });
+  });
+  const last = segments[segments.length - 1];
+  if (last) last.to = Math.max(last.from, Math.min(last.to, now));
+  return segments;
+};
+
 // How long the latest sampled status has held: walks back over the adjacent
 // buckets that show it (a gap in the data ends the run). Accurate to a bucket.
 // Returns null when nothing was sampled; `whole` means the run fills the window.

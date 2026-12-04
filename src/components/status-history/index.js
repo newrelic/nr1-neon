@@ -12,6 +12,7 @@ import {
   statusHistoryQuery,
   statusLabel,
   toStatusBuckets,
+  toStatusSegments,
 } from '../../utils';
 import { WORKLOAD_STATUSES } from '../../constants';
 
@@ -21,11 +22,11 @@ const STATUS_CLASS = {
   [WORKLOAD_STATUSES.DISRUPTED]: 'critical',
   [WORKLOAD_STATUSES.UNKNOWN]: 'unknown',
 };
-const barClass = (status) => STATUS_CLASS[status] ?? 'no-data';
+const segmentClass = (status) => STATUS_CLASS[status] ?? 'no-data';
 
-// Uptime-style strip under the card's status badge: one bar per bucket in the
-// worst status sampled there, with a caption for how long the current status
-// has held. Hidden once loaded if the workload wrote no WorkloadStatus samples.
+// Timeline ribbon under the card's status badge: one segment per run of
+// buckets in the same (worst sampled) status, as wide as the run lasted.
+// Hidden once loaded if the workload wrote no WorkloadStatus samples.
 const StatusHistory = ({ accountId, guid, hours = DEFAULT_HISTORY_HOURS }) => {
   const period = historyPeriod(hours);
   const skip = !accountId || !guid;
@@ -41,65 +42,63 @@ const StatusHistory = ({ accountId, guid, hours = DEFAULT_HISTORY_HOURS }) => {
     [data, period.bucketMinutes]
   );
   const run = useMemo(() => currentStatusRun(buckets), [buckets]);
-  const placeholderBars = useMemo(
-    () =>
-      Array.from(
-        { length: (period.hours * 60) / period.bucketMinutes },
-        (_, i) => ({ from: i, status: null })
-      ),
-    [period]
-  );
 
   if (skip || (!loading && !run)) return null;
 
   const now = Date.now();
-  const bars = run ? buckets : placeholderBars;
+  const segments = run ? toStatusSegments(buckets, now) : [];
+  const start = segments[0]?.from ?? now;
+  const total = Math.max(now - start, 1);
+  // The current status and how long it has held, for screen readers.
   const summary = run
     ? run.whole
       ? `${statusLabel(run.status)} for the last ${period.hours}h`
       : `${statusLabel(run.status)} for ${formatDuration(now - run.since)}`
     : '';
-  const hovered = hover !== null ? bars[hover] : null;
+  const hovered = hover !== null ? segments[hover] : null;
+  // Center the tooltip over its segment, clamped so it never overflows the card.
+  const tooltipLeft = hovered
+    ? Math.min(
+        Math.max((((hovered.from + hovered.to) / 2 - start) / total) * 100, 16),
+        84
+      )
+    : 0;
 
   return (
     <div className={`status-history${run ? '' : ' loading'}`}>
-      <div className="status-history-caption">
-        <span className="summary">{summary}</span>
-        {run && !run.whole && <span>since {formatClock(run.since)}</span>}
-      </div>
       <div
-        className="status-history-bars"
+        className="status-history-ribbon"
         role="img"
         aria-label={`Status, last ${period.hours} hours: ${summary}`}
         onMouseLeave={() => setHover(null)}
       >
-        {bars.map((b, i) => (
-          <span
-            key={b.from}
-            className={`bar ${barClass(b.status)}`}
-            onMouseEnter={run ? () => setHover(i) : undefined}
-          />
-        ))}
+        {run ? (
+          segments.map((seg, i) => (
+            <span
+              key={seg.from}
+              className={`segment ${segmentClass(seg.status)}`}
+              style={{ flexGrow: seg.to - seg.from }}
+              onMouseEnter={() => setHover(i)}
+            />
+          ))
+        ) : (
+          <span className="segment no-data" style={{ flexGrow: 1 }} />
+        )}
         {hovered && (
-          <span
+          // A div, so .segment:last-of-type still matches the last segment.
+          <div
             className="status-history-tooltip"
-            style={{
-              // Clamp so the tooltip never overflows the card edges.
-              left: `${Math.min(
-                Math.max(((hover + 0.5) / bars.length) * 100, 12),
-                88
-              )}%`,
-            }}
+            style={{ left: `${tooltipLeft}%` }}
           >
             <span className="tooltip-status">
-              <span className={`swatch ${barClass(hovered.status)}`} />
+              <span className={`swatch ${segmentClass(hovered.status)}`} />
               {hovered.status ?? 'NO DATA'}
             </span>
             <span className="tooltip-time">
-              {formatClock(hovered.from)} –{' '}
-              {formatClock(Math.min(hovered.to, now))}
+              {formatClock(hovered.from)} – {formatClock(hovered.to)} ·{' '}
+              {formatDuration(hovered.to - hovered.from)}
             </span>
-          </span>
+          </div>
         )}
       </div>
       <div className="status-history-axis">
