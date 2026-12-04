@@ -1,3 +1,10 @@
+# [1.7.0](https://github.com/newrelic/nr1-neon/compare/v1.6.0...v1.7.0) (2026-12-04)
+
+
+### Features
+
+* masonry layout for the workload grid with animated reflow ([6be96da](https://github.com/newrelic/nr1-neon/commit/6be96da0da2649fbeb00ec1e4b9d3645ce520b7c))
+
 # [1.6.0](https://github.com/newrelic/nr1-neon/compare/v1.5.1...v1.6.0) (2026-12-04)
 
 
