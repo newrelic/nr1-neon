@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/newrelic/nr1-neon/compare/v1.5.1...v1.6.0) (2026-12-04)
+
+
+### Features
+
+* optional card descriptions ([b042eb0](https://github.com/newrelic/nr1-neon/commit/b042eb04454e5c748d34409b2f48695a3101c8b9))
+
 ## [1.5.1](https://github.com/newrelic/nr1-neon/compare/v1.5.0...v1.5.1) (2026-12-04)
 
 
