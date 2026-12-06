@@ -7,7 +7,7 @@ import React, {
 } from 'react';
 import PropTypes from 'prop-types';
 
-import { EmptyState, PlatformStateContext, useNerdletState } from 'nr1';
+import { EmptyState, PlatformStateContext, Toast, useNerdletState } from 'nr1';
 
 import { BoardView } from '../../src/components';
 import {
@@ -20,7 +20,7 @@ import {
 } from '../../src/hooks';
 import BoardNotFound from './board-not-found';
 import { MAX_HERO_KPIS } from '../../src/constants';
-import { historyPeriod } from '../../src/utils';
+import { buildBoardDoc, historyPeriod } from '../../src/utils';
 
 // Single board experience: wires the data, navigation (with URL sync) and
 // chrome hooks together, owns the board-doc write actions and the
@@ -55,6 +55,7 @@ const Board = ({
     workloadGuids,
     rootGrid,
     writeBoard,
+    replaceBoard,
   } = useBoardData(boardId, accountId);
 
   const nav = useBoardNavigation({
@@ -111,7 +112,9 @@ const Board = ({
 
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isWorkloadsModalOpen, setIsWorkloadsModalOpen] = useState(false);
+  const [isJsonModalOpen, setIsJsonModalOpen] = useState(false);
   const openSettingsModal = useCallback(() => setIsSettingsModalOpen(true), []);
+  const openJsonModal = useCallback(() => setIsJsonModalOpen(true), []);
   const openWorkloadsModal = useCallback(
     () => setIsWorkloadsModalOpen(true),
     []
@@ -261,6 +264,7 @@ const Board = ({
     onRefresh: refreshData,
     onOpenWorkloads: openWorkloadsModal,
     onOpenSettings: openSettingsModal,
+    onOpenJson: openJsonModal,
     allExpanded,
     onToggleExpandAll: toggleExpandAll,
   });
@@ -305,6 +309,49 @@ const Board = ({
       return { error };
     },
     [writeBoard]
+  );
+
+  // Replace the board with imported content, keeping its identity and creator.
+  // The previous document is held for the toast's Undo, which writes it back.
+  const replaceBoardContent = useCallback(
+    async (content) => {
+      const previous = { ...(docData || {}), id: boardId };
+      const { error } = await replaceBoard(
+        buildBoardDoc(content, {
+          id: boardId,
+          createdBy: previous.createdBy,
+          createdAt: previous.createdAt,
+        })
+      );
+      if (error) {
+        console.error('Unable to replace board', error);
+        return { error };
+      }
+      Toast.showToast({
+        title: 'Board replaced',
+        description: `"${content.title || 'Untitled board'}" was imported.`,
+        actions: [
+          {
+            label: 'Undo',
+            onClick: async () => {
+              const { error: undoError } = await replaceBoard(previous);
+              Toast.showToast(
+                undoError
+                  ? {
+                      title: 'Couldn’t undo',
+                      description: undoError.message || 'Please try again.',
+                      type: Toast.TYPE.CRITICAL,
+                    }
+                  : { title: 'Board restored', type: Toast.TYPE.NORMAL }
+              );
+            },
+          },
+        ],
+        type: Toast.TYPE.NORMAL,
+      });
+      return {};
+    },
+    [boardId, docData, replaceBoard]
   );
 
   // Deletion is owned by the parent (NexusNerdlet): it redirects to the listing
@@ -420,6 +467,12 @@ const Board = ({
         savedIsDefault: isDefaultBoard,
         savedIssuesStyle: issuesRowStyle,
         otherDefaultBoardTitle: isDefaultBoard ? null : defaultBoardTitle,
+      }}
+      jsonModal={{
+        isOpen: isJsonModalOpen,
+        setIsOpen: setIsJsonModalOpen,
+        board: docData,
+        onReplace: replaceBoardContent,
       }}
       workloadsModal={{
         onSave: saveWorkloads,

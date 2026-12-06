@@ -12,10 +12,11 @@ import Modal from '../modal';
 import SettingsModal from '../settings-modal';
 import WorkloadsModal from '../workloads-modal';
 import CardSettingsModal from '../card-settings-modal';
+import BoardJsonModal from '../board-json-modal';
 import { TRIAGE_THRESHOLD } from '../../constants';
 
 // Presentational shell for a loaded board: the drill-down grid + entities, plus
-// the four board modals. All state and handlers are supplied by the container.
+// the board modals. All state and handlers are supplied by the container.
 const BoardView = ({
   navigationStack,
   gridData,
@@ -60,6 +61,7 @@ const BoardView = ({
   settingsModal,
   workloadsModal,
   cardSettingsModal,
+  jsonModal,
 }) => {
   // Key the content gate off the pre-hydration entities so the grid only mounts
   // once there's genuinely something to show (hydratedEntities can lag behind).
@@ -153,6 +155,14 @@ const BoardView = ({
         setIsWorkloadsModalOpen={workloadsModal.setIsOpen}
         savedWorkloads={workloadsModal.savedWorkloads}
       />
+      {jsonModal && (
+        <BoardJsonModal
+          isOpen={jsonModal.isOpen}
+          setIsOpen={jsonModal.setIsOpen}
+          board={jsonModal.board}
+          onReplace={jsonModal.onReplace}
+        />
+      )}
       {cardSettingsModal && (
         <CardSettingsModal
           isOpen={cardSettingsModal.isOpen}
@@ -246,6 +256,7 @@ BoardView.propTypes = {
   settingsModal: PropTypes.object,
   workloadsModal: PropTypes.object,
   cardSettingsModal: PropTypes.object,
+  jsonModal: PropTypes.object,
 };
 
 export default BoardView;

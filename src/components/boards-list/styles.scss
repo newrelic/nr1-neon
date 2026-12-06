@@ -101,6 +101,17 @@
     flex: 1;
   }
 
+  // Revealed on hover/focus so the card header stays uncluttered.
+  .duplicate-board {
+    opacity: 0;
+  }
+
+  &:hover .duplicate-board,
+  &:focus-within .duplicate-board {
+    opacity: 1;
+  }
+
+  .duplicate-board,
   .fav-toggle {
     flex-shrink: 0;
     display: inline-flex;
@@ -114,7 +125,8 @@
     border-radius: 4px;
     cursor: pointer;
     color: #9EA5A9;
-    transition: color 120ms ease-out, background 120ms ease-out;
+    transition: color 120ms ease-out, background 120ms ease-out,
+      opacity 120ms ease-out;
 
     &:hover {
       background: #F0F1F3;
