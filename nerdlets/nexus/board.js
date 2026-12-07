@@ -9,7 +9,7 @@ import PropTypes from 'prop-types';
 
 import { EmptyState, PlatformStateContext, useNerdletState } from 'nr1';
 
-import { BoardView } from '../../src/components';
+import { BoardView, LastUpdated } from '../../src/components';
 import {
   useBoardChrome,
   useBoardData,
@@ -20,7 +20,8 @@ import {
 } from '../../src/hooks';
 import BoardNotFound from './board-not-found';
 import { MAX_HERO_KPIS } from '../../src/constants';
-import { historyPeriod } from '../../src/utils';
+import { RefreshContext } from '../../src/contexts';
+import { historyPeriod, refreshInterval } from '../../src/utils';
 
 // Single board experience: wires the data, navigation (with URL sync) and
 // chrome hooks together, owns the board-doc write actions and the
@@ -40,6 +41,15 @@ const Board = ({
   const { accountId } = useContext(PlatformStateContext);
   const [urlState, setUrlState] = useNerdletState();
 
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const [isWorkloadsModalOpen, setIsWorkloadsModalOpen] = useState(false);
+  const openSettingsModal = useCallback(() => setIsSettingsModalOpen(true), []);
+  const openWorkloadsModal = useCallback(
+    () => setIsWorkloadsModalOpen(true),
+    []
+  );
+  const [editingCardGuid, setEditingCardGuid] = useState(null);
+
   const {
     docLoading,
     docError,
@@ -49,13 +59,20 @@ const Board = ({
     dataLoading,
     dataError,
     refreshData,
+    refreshKey,
+    refreshing,
+    lastUpdatedAt,
+    autoRefreshMinutes,
     issuesData,
     issuesLoading,
     issuesError,
     workloadGuids,
     rootGrid,
     writeBoard,
-  } = useBoardData(boardId, accountId);
+  } = useBoardData(boardId, accountId, {
+    // Hold auto-refresh while a settings modal is being edited.
+    paused: isSettingsModalOpen || isWorkloadsModalOpen || !!editingCardGuid,
+  });
 
   const nav = useBoardNavigation({
     rootGrid,
@@ -63,6 +80,7 @@ const Board = ({
     issuesData,
     urlState,
     setUrlState,
+    refreshKey,
   });
 
   // Fetch the `team` ownership tag for whichever workloads are currently shown
@@ -109,19 +127,10 @@ const Board = ({
   }, [tagsByGuid, nav.hydratedEntities, issueEntityTagsByGuid]);
   const { data: teamEntitiesByGuid } = useTeamEntities(teamGuids);
 
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-  const [isWorkloadsModalOpen, setIsWorkloadsModalOpen] = useState(false);
-  const openSettingsModal = useCallback(() => setIsSettingsModalOpen(true), []);
-  const openWorkloadsModal = useCallback(
-    () => setIsWorkloadsModalOpen(true),
-    []
-  );
-
   // Per-card KPI editing. KPI definitions are stored normalized on the board doc
   // (`kpis` keyed by id) and referenced per card by `cardKpis` (workload guid ->
   // ordered ids), so a definition can be shared across cards. Resolve that back
   // into a guid -> [def,...] map for rendering.
-  const [editingCardGuid, setEditingCardGuid] = useState(null);
   const kpisByGuid = useMemo(() => {
     const defs = docData?.kpis || {};
     const byCard = docData?.cardKpis || {};
@@ -293,6 +302,7 @@ const Board = ({
       hideUnacknowledged,
       showStatusHistory,
       statusHistoryHours,
+      autoRefreshMinutes: nextAutoRefreshMinutes,
     }) => {
       const { error } = await writeBoard({
         title,
@@ -300,6 +310,7 @@ const Board = ({
         hideUnacknowledged: !!hideUnacknowledged,
         showStatusHistory: !!showStatusHistory,
         statusHistoryHours: historyPeriod(statusHistoryHours).hours,
+        autoRefreshMinutes: refreshInterval(nextAutoRefreshMinutes).minutes,
       });
       if (error) console.error('Unable to save settings', error);
       return { error };
@@ -329,9 +340,16 @@ const Board = ({
   // loading, data is loading, or the board has workloads whose grid hasn't been
   // built yet. That last case covers the render between `data` resolving and the
   // rebuild effect running, which would otherwise flash the empty-grid state.
+  // After a refresh the grid from the previous data is still up for that
+  // render, so keep showing it instead of unmounting the board.
+  const showingGrid =
+    nav.gridData.length > 0 ||
+    nav.entities.length > 0 ||
+    nav.navigationStack.length > 0;
   const preparingContent =
     !boardMissing &&
-    (dataLoading || (workloadGuids.length > 0 && !nav.gridSynced));
+    (dataLoading ||
+      (workloadGuids.length > 0 && !nav.gridSynced && !showingGrid));
 
   if (docLoading || preparingContent)
     return (
@@ -363,88 +381,98 @@ const Board = ({
       : null;
 
   return (
-    <BoardView
-      navigationStack={nav.navigationStack}
-      gridData={nav.gridData}
-      tagsByGuid={tagsByGuid}
-      teamEntitiesByGuid={teamEntitiesByGuid}
-      issueEntityTagsByGuid={issueEntityTagsByGuid}
-      kpisByGuid={kpisByGuid}
-      kpiHeroByGuid={kpiHeroByGuid}
-      kpiPinnedByGuid={kpiPinnedByGuid}
-      descriptionByGuid={descriptionByGuid}
-      allExpanded={allExpanded}
-      expandToken={expandToken}
-      onTeamClick={nav.openEntityInNewTab}
-      onEditCard={openCardSettings}
-      entities={nav.entities}
-      hydratedEntities={nav.hydratedEntities}
-      entitiesHydrating={nav.entitiesHydrating}
-      entitySort={entitySort}
-      onEntitySortChange={onSetEntitySort}
-      activeTab={nav.activeTab}
-      dataLoading={dataLoading}
-      issuesLoading={issuesLoading}
-      hideUnacknowledged={!!docData?.hideUnacknowledged}
-      showStatusHistory={!!docData?.showStatusHistory}
-      statusHistoryHours={historyPeriod(docData?.statusHistoryHours).hours}
-      issuesVariant={issuesVariant}
-      onCardClick={nav.onCardClick}
-      onIssuesClick={nav.onIssuesClick}
-      onChipClick={nav.onChipClick}
-      onHomeClick={nav.onHomeClick}
-      onEntityClick={nav.onEntityClick}
-      onTabChange={nav.onTabChange}
-      onOpenWorkloads={openWorkloadsModal}
-      emptyState={loadFailedState}
-      issuesWorkload={nav.issuesWorkload}
-      entityNameByGuid={nav.entityNameByGuid}
-      workloadAncestorNames={nav.workloadAncestorNames}
-      onCloseWorkloadIssues={nav.closeWorkloadIssues}
-      issuesEntity={nav.issuesEntity}
-      onCloseEntityIssues={nav.closeEntityIssues}
-      onOpenEntity={nav.openEntityInNewTab}
-      settingsModal={{
-        onSave: saveBoardMeta,
-        onDelete: deleteBoard,
-        onSetDefault: handleSetDefault,
-        onSetIssuesStyle: onSetIssuesRowStyle,
-        isOpen: isSettingsModalOpen,
-        setIsOpen: setIsSettingsModalOpen,
-        savedTitle: docData?.title ?? '',
-        savedDescription: docData?.description ?? '',
-        savedHideUnacknowledged: !!docData?.hideUnacknowledged,
-        savedShowStatusHistory: !!docData?.showStatusHistory,
-        savedStatusHistoryHours: historyPeriod(docData?.statusHistoryHours)
-          .hours,
-        savedIsDefault: isDefaultBoard,
-        savedIssuesStyle: issuesRowStyle,
-        otherDefaultBoardTitle: isDefaultBoard ? null : defaultBoardTitle,
-      }}
-      workloadsModal={{
-        onSave: saveWorkloads,
-        isOpen: isWorkloadsModalOpen,
-        setIsOpen: setIsWorkloadsModalOpen,
-        savedWorkloads: docData?.start ?? [],
-      }}
-      cardSettingsModal={{
-        onSave: saveCardSettings,
-        isOpen: !!editingCardGuid,
-        setIsOpen: setCardSettingsOpen,
-        workloadName: editingCardName,
-        savedDescription: editingCardGuid
-          ? descriptionByGuid[editingCardGuid] ?? ''
-          : '',
-        savedKpis: editingCardGuid ? kpisByGuid[editingCardGuid] ?? [] : [],
-        savedHeroIds: editingCardGuid
-          ? kpiHeroByGuid[editingCardGuid]
-          : undefined,
-        savedPinnedIds: editingCardGuid
-          ? kpiPinnedByGuid[editingCardGuid]
-          : undefined,
-        defaultAccountId: accountId,
-      }}
-    />
+    <RefreshContext.Provider value={refreshKey}>
+      <BoardView
+        navigationStack={nav.navigationStack}
+        gridData={nav.gridData}
+        tagsByGuid={tagsByGuid}
+        teamEntitiesByGuid={teamEntitiesByGuid}
+        issueEntityTagsByGuid={issueEntityTagsByGuid}
+        kpisByGuid={kpisByGuid}
+        kpiHeroByGuid={kpiHeroByGuid}
+        kpiPinnedByGuid={kpiPinnedByGuid}
+        descriptionByGuid={descriptionByGuid}
+        allExpanded={allExpanded}
+        expandToken={expandToken}
+        onTeamClick={nav.openEntityInNewTab}
+        onEditCard={openCardSettings}
+        entities={nav.entities}
+        hydratedEntities={nav.hydratedEntities}
+        entitiesHydrating={nav.entitiesHydrating}
+        entitySort={entitySort}
+        onEntitySortChange={onSetEntitySort}
+        activeTab={nav.activeTab}
+        dataLoading={dataLoading}
+        issuesLoading={issuesLoading}
+        hideUnacknowledged={!!docData?.hideUnacknowledged}
+        showStatusHistory={!!docData?.showStatusHistory}
+        statusHistoryHours={historyPeriod(docData?.statusHistoryHours).hours}
+        issuesVariant={issuesVariant}
+        onCardClick={nav.onCardClick}
+        onIssuesClick={nav.onIssuesClick}
+        onChipClick={nav.onChipClick}
+        onHomeClick={nav.onHomeClick}
+        onEntityClick={nav.onEntityClick}
+        onTabChange={nav.onTabChange}
+        onOpenWorkloads={openWorkloadsModal}
+        emptyState={loadFailedState}
+        issuesWorkload={nav.issuesWorkload}
+        entityNameByGuid={nav.entityNameByGuid}
+        workloadAncestorNames={nav.workloadAncestorNames}
+        onCloseWorkloadIssues={nav.closeWorkloadIssues}
+        issuesEntity={nav.issuesEntity}
+        onCloseEntityIssues={nav.closeEntityIssues}
+        onOpenEntity={nav.openEntityInNewTab}
+        settingsModal={{
+          onSave: saveBoardMeta,
+          onDelete: deleteBoard,
+          onSetDefault: handleSetDefault,
+          onSetIssuesStyle: onSetIssuesRowStyle,
+          isOpen: isSettingsModalOpen,
+          setIsOpen: setIsSettingsModalOpen,
+          savedTitle: docData?.title ?? '',
+          savedDescription: docData?.description ?? '',
+          savedHideUnacknowledged: !!docData?.hideUnacknowledged,
+          savedShowStatusHistory: !!docData?.showStatusHistory,
+          savedStatusHistoryHours: historyPeriod(docData?.statusHistoryHours)
+            .hours,
+          savedAutoRefreshMinutes: autoRefreshMinutes,
+          savedIsDefault: isDefaultBoard,
+          savedIssuesStyle: issuesRowStyle,
+          otherDefaultBoardTitle: isDefaultBoard ? null : defaultBoardTitle,
+        }}
+        workloadsModal={{
+          onSave: saveWorkloads,
+          isOpen: isWorkloadsModalOpen,
+          setIsOpen: setIsWorkloadsModalOpen,
+          savedWorkloads: docData?.start ?? [],
+        }}
+        cardSettingsModal={{
+          onSave: saveCardSettings,
+          isOpen: !!editingCardGuid,
+          setIsOpen: setCardSettingsOpen,
+          workloadName: editingCardName,
+          savedDescription: editingCardGuid
+            ? descriptionByGuid[editingCardGuid] ?? ''
+            : '',
+          savedKpis: editingCardGuid ? kpisByGuid[editingCardGuid] ?? [] : [],
+          savedHeroIds: editingCardGuid
+            ? kpiHeroByGuid[editingCardGuid]
+            : undefined,
+          savedPinnedIds: editingCardGuid
+            ? kpiPinnedByGuid[editingCardGuid]
+            : undefined,
+          defaultAccountId: accountId,
+        }}
+      />
+      {workloadGuids.length > 0 && (
+        <LastUpdated
+          updatedAt={lastUpdatedAt}
+          refreshing={refreshing}
+          autoRefreshMinutes={autoRefreshMinutes}
+        />
+      )}
+    </RefreshContext.Provider>
   );
 };
 

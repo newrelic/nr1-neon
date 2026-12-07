@@ -59,3 +59,35 @@ describe('useEntitiesByGuids', () => {
     );
   });
 });
+
+describe('useEntitiesByGuids refresh', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('re-fetches the current guids on a refresh tick, bypassing the cache', async () => {
+    const captured = {};
+    // eslint-disable-next-line react/prop-types
+    const Harness = ({ refreshKey }) => {
+      captured.current = useEntitiesByGuids({
+        entityGuids: guids(3),
+        refreshKey,
+      });
+      return null;
+    };
+    const { rerender } = render(<Harness refreshKey={0} />);
+    expect(captured.current.data.entities).toEqual([{ guid: 'from-hook' }]);
+    expect(nr1.EntitiesByGuidsQuery.query).not.toHaveBeenCalled();
+
+    rerender(<Harness refreshKey={1} />);
+    // The regular result stays up until the refreshed one lands.
+    expect(captured.current.data.entities).toEqual([{ guid: 'from-hook' }]);
+    await waitFor(() =>
+      expect(captured.current.data.entities.map((e) => e.guid)).toEqual(
+        guids(3)
+      )
+    );
+    expect(captured.current.loading).toBe(false);
+    expect(nr1.EntitiesByGuidsQuery.query).toHaveBeenCalledWith(
+      expect.objectContaining({ entityGuids: guids(3) })
+    );
+  });
+});

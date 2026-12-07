@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 
-import { useNrqlQuery } from 'nr1';
+import { useNrqlData } from '../../hooks';
 
 import {
   DEFAULT_HISTORY_HOURS,
@@ -30,8 +30,8 @@ const segmentClass = (status) => STATUS_CLASS[status] ?? 'no-data';
 const StatusHistory = ({ accountId, guid, hours = DEFAULT_HISTORY_HOURS }) => {
   const period = historyPeriod(hours);
   const skip = !accountId || !guid;
-  const { data, loading } = useNrqlQuery({
-    accountIds: accountId ? [accountId] : [],
+  const { data, loading } = useNrqlData({
+    accountId,
     query: guid ? statusHistoryQuery(guid, period) : '',
     skip,
   });

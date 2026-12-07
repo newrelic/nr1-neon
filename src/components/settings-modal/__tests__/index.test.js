@@ -81,6 +81,7 @@ describe('SettingsModal', () => {
       hideUnacknowledged: true,
       showStatusHistory: false,
       statusHistoryHours: 6,
+      autoRefreshMinutes: 5,
     });
     expect(setIsSettingsModalOpen).toHaveBeenCalledWith(false);
   });
@@ -134,6 +135,42 @@ describe('SettingsModal', () => {
         showStatusHistory: true,
         statusHistoryHours: 24,
       })
+    );
+  });
+
+  it('offers Off, 5, 10 and 15 minute auto-refresh, defaulting to 5', () => {
+    renderModal();
+    const interval = within(
+      screen.getByRole('radiogroup', { name: /auto-refresh interval/i })
+    );
+    expect(interval.getAllByRole('radio').map((r) => r.textContent)).toEqual([
+      'Off',
+      '5 min',
+      '10 min',
+      '15 min',
+    ]);
+    expect(interval.getByRole('radio', { name: '5 min' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+  });
+
+  it('saves a changed auto-refresh interval', async () => {
+    const onSave = jest.fn(async () => ({}));
+    renderModal({ onSave, savedAutoRefreshMinutes: 10 });
+    expect(screen.getByRole('radio', { name: '10 min' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Off' }));
+    expect(screen.getByTestId('nr1-InlineMessage').textContent).toMatch(
+      /unsaved changes/i
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByText('Save'));
+    });
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ autoRefreshMinutes: 0 })
     );
   });
 

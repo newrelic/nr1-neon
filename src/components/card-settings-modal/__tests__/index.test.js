@@ -3,6 +3,13 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 
 import CardSettingsModal from '../index';
 
+// KPI previews run live NRQL; keep them idle so no result lands after a test.
+jest.mock('../../../hooks/use-nrql-data', () => () => ({
+  data: null,
+  loading: false,
+  error: null,
+}));
+
 const kpi = (id) => ({ id, label: id, accountId: 1, query: `q_${id}` });
 const KPIS = ['a', 'b', 'c', 'd'].map(kpi);
 

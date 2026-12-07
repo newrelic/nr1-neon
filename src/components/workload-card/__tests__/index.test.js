@@ -1,7 +1,9 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react';
 
-import { useNrqlQuery } from 'nr1';
+import useNrqlData from '../../../hooks/use-nrql-data';
+
+jest.mock('../../../hooks/use-nrql-data');
 
 import WorkloadCard from '../index';
 
@@ -21,7 +23,7 @@ const KPIS = [
 
 // Answer each KPI's query (keyed by `q_<id>`) with the given value.
 const mockValues = (values) =>
-  useNrqlQuery.mockImplementation(({ query }) => ({
+  useNrqlData.mockImplementation(({ query }) => ({
     data: [{ data: [{ y: values[query.slice(2)] }], metadata: {} }],
     loading: false,
     error: null,
@@ -31,7 +33,7 @@ const renderCard = (props) =>
   render(<WorkloadCard name="API" kpis={KPIS} {...props} />);
 
 describe('WorkloadCard KPI thresholds', () => {
-  afterEach(() => useNrqlQuery.mockReset());
+  afterEach(() => useNrqlData.mockReset());
 
   it('badges the Expand pill with the count of hidden breaching KPIs', () => {
     mockValues({ throughput: 1200, errors: 2, apdex: 0.8 });
@@ -148,13 +150,13 @@ describe('WorkloadCard description', () => {
 
 describe('WorkloadCard status history', () => {
   beforeEach(() =>
-    useNrqlQuery.mockImplementation(() => ({
+    useNrqlData.mockImplementation(() => ({
       data: [{ metadata: {}, data: [{ x: Date.now() - 60000, y: 0 }] }],
       loading: false,
       error: null,
     }))
   );
-  afterEach(() => useNrqlQuery.mockReset());
+  afterEach(() => useNrqlData.mockReset());
 
   it('shows the strip when the board turns status history on', () => {
     const { container } = render(

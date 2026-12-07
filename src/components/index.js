@@ -25,3 +25,4 @@ export { default as EntitiesTable } from './entities-table';
 export { default as EntitiesView } from './entities-view';
 export { default as IssueRow } from './issue-row';
 export { default as IssuesList } from './issues-list';
+export { default as LastUpdated } from './last-updated';

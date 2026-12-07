@@ -60,6 +60,7 @@ export const useBoardNavigation = ({
   issuesData,
   urlState,
   setUrlState,
+  refreshKey = 0,
 }) => {
   const [gridData, setGridData] = useState([]);
   const [entities, setEntities] = useState([]);
@@ -124,6 +125,7 @@ export const useBoardNavigation = ({
       entityGuids,
       skip: entityGuids.length === 0,
       entityFragmentExtension: ENTITY_FRAGMENT_EXTENSION,
+      refreshKey,
     });
 
   // `entities` (pre-hydration) already carries per-entity `.issues` from the
