@@ -1,3 +1,16 @@
+# [1.10.0](https://github.com/newrelic/nr1-neon/compare/v1.9.0...v1.10.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* modals no longer flash a slide-out on first open ([48b1d9b](https://github.com/newrelic/nr1-neon/commit/48b1d9bea103af030a8e70b89e92c29fa3662777))
+* normalize imported auto-refresh interval to a supported option ([3756c50](https://github.com/newrelic/nr1-neon/commit/3756c50d8df62333f3d94d9b0b957076f7f3bf2c))
+
+
+### Features
+
+* import/export board JSON, and duplicate boards ([e448373](https://github.com/newrelic/nr1-neon/commit/e4483735ec4bd531cb56c050926dd23073468b77))
+
 # [1.9.0](https://github.com/newrelic/nr1-neon/compare/v1.8.0...v1.9.0) (2026-12-07)
 
 
