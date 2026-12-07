@@ -1,5 +1,6 @@
 import { THRESHOLD_DIRECTIONS } from './kpi';
 import { historyPeriod } from './status-history';
+import { refreshInterval } from './refresh';
 import { MAX_CARD_DESCRIPTION_LENGTH, MAX_HERO_KPIS } from '../constants';
 
 // Board import/export. Exports are wrapped in a typed, versioned envelope so an
@@ -275,9 +276,7 @@ export const sanitizeBoard = (raw) => {
     board.statusHistoryHours = historyPeriod(raw.statusHistoryHours).hours;
   }
   if (raw.autoRefreshMinutes !== undefined) {
-    if (isFiniteNumber(raw.autoRefreshMinutes) && raw.autoRefreshMinutes >= 0)
-      board.autoRefreshMinutes = raw.autoRefreshMinutes;
-    else errors.push('autoRefreshMinutes must be a number of minutes.');
+    board.autoRefreshMinutes = refreshInterval(raw.autoRefreshMinutes).minutes;
   }
 
   // Workloads.
@@ -490,7 +489,7 @@ export const describeBoardChanges = (current = {}, next = {}) => {
     !!b.hideUnacknowledged,
     !!b.showStatusHistory,
     historyPeriod(b.statusHistoryHours).hours,
-    b.autoRefreshMinutes ?? null,
+    refreshInterval(b.autoRefreshMinutes).minutes,
   ];
   if (settings(current).some((v, i) => v !== settings(next)[i]))
     changes.push('Board settings change');

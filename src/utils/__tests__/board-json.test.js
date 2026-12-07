@@ -250,6 +250,41 @@ describe('findUnsupportedKeys', () => {
   });
 });
 
+describe('parseBoardJson auto-refresh', () => {
+  it('keeps a supported interval, including Off', () => {
+    expect(
+      parseBoardJson(envelope({ ...boardDoc, autoRefreshMinutes: 0 })).board
+        .autoRefreshMinutes
+    ).toBe(0);
+    expect(
+      parseBoardJson(envelope({ ...boardDoc, autoRefreshMinutes: 15 })).board
+        .autoRefreshMinutes
+    ).toBe(15);
+  });
+
+  it('falls back to the default for an unsupported interval', () => {
+    expect(
+      parseBoardJson(envelope({ ...boardDoc, autoRefreshMinutes: 1 })).board
+        .autoRefreshMinutes
+    ).toBe(5);
+  });
+
+  it('treats a missing interval as the default when describing changes', () => {
+    expect(
+      describeBoardChanges(
+        { title: 'A', start: [] },
+        { title: 'A', start: [], autoRefreshMinutes: 5 }
+      )
+    ).toEqual([]);
+    expect(
+      describeBoardChanges(
+        { title: 'A', start: [] },
+        { title: 'A', start: [], autoRefreshMinutes: 0 }
+      )
+    ).toEqual(['Board settings change']);
+  });
+});
+
 describe('parseBoardJson ignored keys', () => {
   it('reports unsupported keys it dropped', () => {
     const { board, ignored } = parseBoardJson(
