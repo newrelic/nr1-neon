@@ -3,6 +3,13 @@ import { render, screen, fireEvent } from '@testing-library/react';
 
 import KpiEditor from '../kpi-editor';
 
+// KPI previews run live NRQL; keep them idle so no result lands after a test.
+jest.mock('../../../hooks/use-nrql-data', () => () => ({
+  data: null,
+  loading: false,
+  error: null,
+}));
+
 const initialKpi = {
   id: 'k1',
   label: 'Error rate',

@@ -12,12 +12,18 @@ import {
 const NRQL_LIMIT_MAX = 5000;
 const LOG_PREFIX = '[useAlertingEntitiesIssues]';
 
-const useAlertingEntitiesIssues = ({ data, skip }) => {
+// Fetches the open issues touching the alerting entities in `data`. Bumping
+// `refreshKey` re-fetches them (bypassing the cache). Once issues have loaded,
+// later fetches run in the background: the current issues stay published with
+// `refreshing` true, and a failed refetch keeps them alongside the error.
+const useAlertingEntitiesIssues = ({ data, skip, refreshKey = 0 }) => {
   const [issuesData, setIssuesData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const fetchIdRef = useRef(0);
   const startedSigRef = useRef(null);
+  const hasIssuesRef = useRef(false);
 
   const entitiesByAccount = useMemo(() => {
     if (skip) return null;
@@ -37,17 +43,30 @@ const useAlertingEntitiesIssues = ({ data, skip }) => {
     if (!entitiesByAccount || !sig) {
       setIssuesData(null);
       setLoading(false);
+      setRefreshing(false);
       setError(null);
       startedSigRef.current = null;
+      hasIssuesRef.current = false;
       return;
     }
 
-    if (startedSigRef.current === sig) return;
-    startedSigRef.current = sig;
+    const startSig = `${sig}#${refreshKey}`;
+    if (startedSigRef.current === startSig) return;
+    startedSigRef.current = startSig;
 
     const fetchId = ++fetchIdRef.current;
-    setLoading(true);
-    setError(null);
+    const background = hasIssuesRef.current;
+    // A refresh must bypass the Apollo cache to pick up new issues.
+    const fetchPolicy =
+      refreshKey > 0
+        ? { fetchPolicyType: NerdGraphQuery.FETCH_POLICY_TYPE?.NETWORK_ONLY }
+        : {};
+    if (background) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+      setError(null);
+    }
 
     const totalEntities = [...entitiesByAccount.values()].reduce(
       (sum, g) => sum + g.length,
@@ -71,7 +90,7 @@ const useAlertingEntitiesIssues = ({ data, skip }) => {
           const guidSet = new Set(guids);
           const query = composeIssuesNrqlQuery(accountId);
           const { data: queryData, error: queryError } =
-            await NerdGraphQuery.query({ query });
+            await NerdGraphQuery.query({ query, ...fetchPolicy });
           if (fetchId !== fetchIdRef.current) return;
           if (queryError) throw queryError;
 
@@ -102,17 +121,21 @@ const useAlertingEntitiesIssues = ({ data, skip }) => {
         console.log(
           `${LOG_PREFIX} done: ${allIssues.length} active issue(s), ${droppedClosed} closed dropped, ${droppedNoMatch} non-matching dropped`
         );
+        hasIssuesRef.current = true;
         setIssuesData(issuesByEntity(allIssues));
+        setError(null);
         setLoading(false);
+        setRefreshing(false);
       } catch (e) {
         if (fetchId !== fetchIdRef.current) return;
         // eslint-disable-next-line no-console
         console.error(`${LOG_PREFIX} query error`, e);
         setError(e);
         setLoading(false);
+        setRefreshing(false);
       }
     })();
-  }, [entitiesByAccount, sig]);
+  }, [entitiesByAccount, sig, refreshKey]);
 
   const results = useMemo(() => {
     if (!data || data.length === 0) return data || [];
@@ -123,6 +146,7 @@ const useAlertingEntitiesIssues = ({ data, skip }) => {
   return {
     data: results,
     loading,
+    refreshing,
     error,
   };
 };

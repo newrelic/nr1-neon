@@ -1,3 +1,10 @@
+# [1.9.0](https://github.com/newrelic/nr1-neon/compare/v1.8.0...v1.9.0) (2026-12-07)
+
+
+### Features
+
+* auto-refresh boards on a configurable interval ([245784f](https://github.com/newrelic/nr1-neon/commit/245784f6005d1d48b68cd51a04eca9d90e0ffadf))
+
 # [1.8.0](https://github.com/newrelic/nr1-neon/compare/v1.7.0...v1.8.0) (2026-12-04)
 
 
