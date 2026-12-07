@@ -1,5 +1,12 @@
 import React from 'react';
-import { render, screen, fireEvent, act, within } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  act,
+  waitFor,
+  within,
+} from '@testing-library/react';
 
 // Mock only the leaf data hooks — the board-level hooks (useBoardData,
 // useBoardNavigation, useBoardChrome) run for real so we exercise navigation
@@ -177,7 +184,7 @@ describe('Board', () => {
     expect([...heroes].map((el) => el.textContent)).toEqual(['Error rate']);
   });
 
-  it('configures the header title, Nexus parent and Refresh/Expand/Workloads/Settings buttons', () => {
+  it('configures the header title, Nexus parent and Refresh/Expand/Workloads/JSON/Settings buttons', () => {
     renderBoard();
     const cfg = nr1.nerdlet.setConfig.mock.calls.slice(-1)[0][0];
     expect(cfg.headerTitle).toBe('My Board');
@@ -186,6 +193,7 @@ describe('Board', () => {
       'Refresh',
       'Expand all',
       'Workloads',
+      'JSON',
       'Settings',
     ]);
     // Must use the non-navigating location helper — openNerdlet() would navigate
@@ -418,6 +426,66 @@ describe('Board', () => {
         document: expect.objectContaining({ id: 'b-1', start: [] }),
       })
     );
+  });
+
+  it('replacing from JSON overwrites the whole doc, keeps identity, and can be undone', async () => {
+    const original = {
+      id: 'b-1',
+      title: 'My Board',
+      createdBy: { name: 'Ada' },
+      createdAt: '2026-01-02T00:00:00.000Z',
+      start: [],
+      hideUnacknowledged: true,
+      legacyField: 'stale',
+    };
+    setBoardDoc(original);
+    renderBoard();
+    openViaButton('JSON');
+    const file = new File(
+      [
+        JSON.stringify({
+          type: 'nexus-board',
+          version: 1,
+          board: {
+            id: 'evil',
+            createdBy: { name: 'Mallory' },
+            title: 'Imported',
+            start: [],
+          },
+        }),
+      ],
+      'imported.json'
+    );
+    await act(async () => {
+      fireEvent.change(screen.getByTestId('board-file-input'), {
+        target: { files: [file] },
+      });
+    });
+    await waitFor(() => screen.getByText('Replace this board?'));
+    await act(async () => {
+      fireEvent.click(screen.getByText('Replace board'));
+    });
+
+    const written = nr1.__docWriteFn.mock.calls[0][0];
+    expect(written.documentId).toBe('b-1');
+    expect(written.document).toEqual(
+      expect.objectContaining({
+        id: 'b-1',
+        title: 'Imported',
+        createdBy: { name: 'Ada' },
+        createdAt: '2026-01-02T00:00:00.000Z',
+        hideUnacknowledged: false,
+      })
+    );
+    // A full replace, not a merge: fields absent from the file are gone.
+    expect(written.document).not.toHaveProperty('legacyField');
+
+    const toast = nr1.Toast.showToast.mock.calls[0][0];
+    expect(toast.title).toBe('Board replaced');
+    await act(async () => {
+      await toast.actions.find((a) => a.label === 'Undo').onClick();
+    });
+    expect(nr1.__docWriteFn.mock.calls[1][0].document).toEqual(original);
   });
 
   it('confirming delete delegates to onDeleteBoard with the current board doc', async () => {

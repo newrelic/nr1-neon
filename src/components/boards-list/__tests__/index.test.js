@@ -113,4 +113,15 @@ describe('BoardsList', () => {
     });
     expect(screen.getByText(/No boards match/)).toBeInTheDocument();
   });
+
+  it('Duplicate opens the create modal prefilled as a copy, without opening the board', () => {
+    const onOpenBoard = jest.fn();
+    renderList({ onOpenBoard });
+    fireEvent.click(screen.getByLabelText('Duplicate Payments'));
+    expect(onOpenBoard).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Title').value).toBe('Copy of Payments');
+    expect(screen.getByLabelText('Description').value).toBe(
+      'Payment platform health'
+    );
+  });
 });

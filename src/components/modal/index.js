@@ -21,9 +21,11 @@ const Modal = ({ hidden, onClose, onHide, onShow, style, children }) => {
       // showModal() auto-focuses the first focusable element; defer a blur so the slide-in animation isn't interrupted.
       setTimeout(() => dialog.querySelector?.(':focus')?.blur?.());
       setAnimClass(ANIMATION_CLASSES.SLIDE_IN);
-    } else {
+    } else if (dialog.open) {
+      // Only animate out a dialog that's actually showing. On mount (hidden
+      // from the start) the slide-out would never run, leaving the class stuck
+      // so the first showModal() briefly played the slide-out before sliding in.
       setAnimClass(ANIMATION_CLASSES.SLIDE_OUT);
-      // dialog.close?.();
     }
   }, [hidden]);
 

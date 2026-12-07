@@ -102,4 +102,21 @@ describe('Modal', () => {
     const frame = container.querySelector('.modal-frame');
     expect(frame.style.getPropertyValue('--modal-width')).toBe('600px');
   });
+
+  it('does not start a slide-out when mounted hidden, so the first open only slides in', () => {
+    const { container, rerender } = render(
+      <Modal hidden>
+        <div>x</div>
+      </Modal>
+    );
+    const frame = container.querySelector('.modal-frame');
+    expect(frame.className).not.toMatch(/slide-out/);
+    rerender(
+      <Modal hidden={false}>
+        <div>x</div>
+      </Modal>
+    );
+    expect(frame.className).toMatch(/slide-in/);
+    expect(frame.className).not.toMatch(/slide-out/);
+  });
 });

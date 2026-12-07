@@ -6,3 +6,4 @@ export * from './datetime';
 export * from './boards';
 export * from './status-history';
 export * from './refresh';
+export * from './board-json';

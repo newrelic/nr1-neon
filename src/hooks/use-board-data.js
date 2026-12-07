@@ -99,6 +99,21 @@ export const useBoardData = (boardId, accountId, { paused = false } = {}) => {
     [accountId, boardId, docData, docWrite]
   );
 
+  // Overwrite the whole board doc (import/undo). Unlike writeBoard nothing from
+  // the current doc is carried over, so fields absent from `doc` are removed.
+  const replaceBoard = useCallback(
+    async (doc) => {
+      const { error } = await docWrite({
+        accountId,
+        ...BOARDS_STORE,
+        documentId: boardId,
+        document: { ...doc, id: boardId },
+      });
+      return { error };
+    },
+    [accountId, boardId, docWrite]
+  );
+
   return {
     docLoading,
     docError,
@@ -118,6 +133,7 @@ export const useBoardData = (boardId, accountId, { paused = false } = {}) => {
     workloadGuids,
     rootGrid,
     writeBoard,
+    replaceBoard,
   };
 };
 

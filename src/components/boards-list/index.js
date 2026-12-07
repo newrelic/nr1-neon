@@ -13,10 +13,11 @@ import {
 
 import CreateBoardModal from '../create-board-modal';
 import { BOARDS_STORE } from '../../constants';
-import { formatCreatedMeta, normalizeBoards } from '../../utils';
+import { boardContent, formatCreatedMeta, normalizeBoards } from '../../utils';
 
 // Landing page: a searchable, favoritable list of boards. Clicking a board
-// opens it; the "New board" flow creates one and opens it immediately.
+// opens it; the "New board" and "Duplicate" flows create one and open it
+// immediately.
 const BoardsList = ({
   accountId,
   favorites,
@@ -26,6 +27,8 @@ const BoardsList = ({
 }) => {
   const [search, setSearch] = useState('');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // Content of the board being duplicated; null for a plain "New board".
+  const [duplicateTemplate, setDuplicateTemplate] = useState(null);
   const { data, loading, error } = useAccountStorageQuery({
     accountId,
     ...BOARDS_STORE,
@@ -60,7 +63,14 @@ const BoardsList = ({
     });
   }, [boards, search, isFavorite]);
 
-  const openCreate = useCallback(() => setIsCreateOpen(true), []);
+  const openCreate = useCallback(() => {
+    setDuplicateTemplate(null);
+    setIsCreateOpen(true);
+  }, []);
+  const openDuplicate = useCallback((board) => {
+    setDuplicateTemplate(boardContent(board));
+    setIsCreateOpen(true);
+  }, []);
   const closeCreate = useCallback(() => setIsCreateOpen(false), []);
   const handleCreated = useCallback(
     (id) => {
@@ -76,6 +86,7 @@ const BoardsList = ({
       accountId={accountId}
       onClose={closeCreate}
       onCreated={handleCreated}
+      template={duplicateTemplate}
     />
   );
 
@@ -152,6 +163,19 @@ const BoardsList = ({
                   <h3 className="board-card-title" title={board.title}>
                     {board.title}
                   </h3>
+                  <button
+                    type="button"
+                    className="u-unstyledButton duplicate-board"
+                    aria-label={`Duplicate ${board.title || 'board'}`}
+                    title="Duplicate"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openDuplicate(board);
+                    }}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    <Icon type={Icon.TYPE.INTERFACE__OPERATIONS__COPY_TO} />
+                  </button>
                   <button
                     type="button"
                     className={`u-unstyledButton fav-toggle ${

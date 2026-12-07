@@ -12,6 +12,7 @@ export const useBoardChrome = ({
   onRefresh,
   onOpenWorkloads,
   onOpenSettings,
+  onOpenJson,
   allExpanded,
   onToggleExpandAll,
 }) => {
@@ -60,6 +61,12 @@ export const useBoardChrome = ({
           onClick: onOpenWorkloads,
         },
         {
+          label: 'JSON',
+          hint: "View, download or replace this board's JSON",
+          iconType: Icon.TYPE.DOCUMENTS__DOCUMENTS__NOTES,
+          onClick: onOpenJson,
+        },
+        {
           label: 'Settings',
           hint: 'Edit settings for the board',
           iconType: Icon.TYPE.INTERFACE__OPERATIONS__CONFIGURE,
@@ -79,6 +86,7 @@ export const useBoardChrome = ({
   }, [
     onOpenSettings,
     onOpenWorkloads,
+    onOpenJson,
     onRefresh,
     title,
     boardMissing,
