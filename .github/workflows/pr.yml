@@ -8,39 +8,38 @@ on:
     branches:
       - main
 
-  repository_dispatch:
-    types: [pull-request]
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   checkout-and-build-pr:
     name: checkout-and-build-pr
-    # Pinned: the NR1 CLI installer uses apt-key, which ubuntu-latest (26.04) no longer ships.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup node
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
-
-      - name: Cache node_modules
-        id: cache-node-modules
-        uses: actions/cache@v3
-        env:
-          cache-name: node-modules
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ env.cache-name }}-
+          node-version: 26
+          cache: npm
 
       - name: Install Dependencies
         run: npm ci
 
       - name: Install NR1 CLI
-        run: curl -s https://cli.nr-ext.net/installer.sh | sudo bash
+        run: |
+          sudo install -m 0755 -d /etc/apt/keyrings
+          curl -fsSL https://cli.nr-ext.net/release.key | sudo gpg --dearmor -o /etc/apt/keyrings/newrelic-cli.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/newrelic-cli.gpg] https://cli.nr-ext.net/deb/ /" | sudo tee /etc/apt/sources.list.d/newrelic-cli.list
+          sudo apt-get update
+          sudo apt-get install -y nr1
+          nr1 --version
 
       - name: NR1 Nerdpack Build
         run: |
@@ -50,28 +49,18 @@ jobs:
     name: eslint
     needs: checkout-and-build-pr
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
+    timeout-minutes: 15
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup node
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
-
-      - name: Cache node_modules
-        id: cache-node-modules
-        uses: actions/cache@v3
-        env:
-          cache-name: node-modules
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ env.cache-name }}-
+          node-version: 26
+          cache: npm
 
       - name: Install Dependencies
         run: npm ci
@@ -83,10 +72,43 @@ jobs:
         continue-on-error: true
 
       - name: Annotate Lint Results
-        uses: ataylorme/eslint-annotate-action@1.0.4
+        uses: actions/github-script@v9
         with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          report-json: eslint_report.json
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            if (!fs.existsSync('eslint_report.json')) {
+              core.warning('eslint_report.json not found, skipping annotations');
+              return;
+            }
+            const report = JSON.parse(fs.readFileSync('eslint_report.json', 'utf8'));
+            const rows = [];
+            for (const result of report) {
+              const file = path.relative(process.env.GITHUB_WORKSPACE, result.filePath);
+              for (const msg of result.messages) {
+                const props = {
+                  title: msg.ruleId || 'eslint',
+                  file,
+                  startLine: msg.line,
+                  endLine: msg.endLine,
+                  startColumn: msg.column,
+                  endColumn: msg.endColumn,
+                };
+                const annotate = msg.severity === 2 ? core.error : core.warning;
+                annotate(msg.message, props);
+                rows.push([msg.severity === 2 ? 'error' : 'warning', `${file}:${msg.line}`, msg.ruleId || '', msg.message]);
+              }
+            }
+            const errors = report.reduce((n, r) => n + r.errorCount, 0);
+            const warnings = report.reduce((n, r) => n + r.warningCount, 0);
+            core.summary.addHeading('ESLint', 3).addRaw(`${errors} error(s) and ${warnings} warning(s) found`, true);
+            if (rows.length) {
+              core.summary.addTable([
+                [{ data: 'Severity', header: true }, { data: 'Location', header: true }, { data: 'Rule', header: true }, { data: 'Message', header: true }],
+                ...rows,
+              ]);
+            }
+            await core.summary.write();
         continue-on-error: true
 
       - name: Check eslint-check outcome
@@ -99,25 +121,18 @@ jobs:
     name: test
     needs: checkout-and-build-pr
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup node
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
-
-      - name: Cache node_modules
-        id: cache-node-modules
-        uses: actions/cache@v3
-        env:
-          cache-name: node-modules
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ env.cache-name }}-
+          node-version: 26
+          cache: npm
 
       - name: Install Dependencies
         run: npm ci
@@ -128,18 +143,25 @@ jobs:
   validate-nerdpack:
     name: validate nerdpack
     needs: checkout-and-build-pr
-    # Pinned: the NR1 CLI installer uses apt-key, which ubuntu-latest (26.04) no longer ships.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Validate Open Source Files
         uses: newrelic/validate-nerdpack-action@v1
 
       - name: Install NR1 CLI
         run: |
-          curl -s https://cli.nr-ext.net/installer.sh | sudo bash
+          sudo install -m 0755 -d /etc/apt/keyrings
+          curl -fsSL https://cli.nr-ext.net/release.key | sudo gpg --dearmor -o /etc/apt/keyrings/newrelic-cli.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/newrelic-cli.gpg] https://cli.nr-ext.net/deb/ /" | sudo tee /etc/apt/sources.list.d/newrelic-cli.list
+          sudo apt-get update
+          sudo apt-get install -y nr1
+          nr1 --version
 
       - name: Validate Nerdpack Schema
         run: |
