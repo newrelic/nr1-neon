@@ -66,7 +66,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.OPENSOURCE_BOT_TOKEN }}
         run: |
-          gh workflow view generate-catalog-pr.yml --repo newrelic/nr1-catalog --ref master | head -20
+          set -o pipefail
+          gh workflow view generate-catalog-pr.yml --repo newrelic/nr1-catalog --ref master --yaml | head -40
 
       - name: Env-passed input stays a literal string
         run: |
