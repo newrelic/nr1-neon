@@ -1,84 +1,81 @@
 name: CI Upgrade Test
 
-# Temporary workflow to validate the NR1 CLI and upgraded actions/runtimes
-# before rolling them into pr.yml / release.yml. Delete once done.
+# Temporary workflow to exercise the parts of release.yml / catalog.yml / pr.yml
+# that can't run from a PR without side effects. Delete before merging.
 
 on:
   push:
     branches:
       - 'ci/**'
-  pull_request:
-    paths:
-      - '.github/workflows/ci-test.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  nr1-cli:
-    name: nr1 (${{ matrix.os }}, ${{ matrix.install }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, ubuntu-latest]
-        # installer: the existing `curl installer.sh | sudo bash` line
-        # keyring:   apt repo configured with signed-by keyring (no apt-key)
-        install: [installer, keyring]
-    steps:
-      - name: Checkout repo
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Setup node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-
-      - name: Runner info
-        run: |
-          cat /etc/os-release | grep -E '^(PRETTY_NAME|VERSION_ID)'
-          node --version
-          npm --version
-          command -v apt-key || echo "apt-key: NOT PRESENT"
-
-      - name: Install Dependencies
-        run: npm ci
-
-      - name: Install NR1 CLI (installer script)
-        if: matrix.install == 'installer'
-        run: curl -fsSL https://cli.nr-ext.net/installer.sh | sudo bash
-
-      - name: Install NR1 CLI (keyring)
-        if: matrix.install == 'keyring'
-        run: |
-          sudo install -m 0755 -d /etc/apt/keyrings
-          curl -fsSL https://cli.nr-ext.net/release.key | sudo gpg --dearmor -o /etc/apt/keyrings/newrelic-cli.gpg
-          echo "deb [signed-by=/etc/apt/keyrings/newrelic-cli.gpg] https://cli.nr-ext.net/deb/ /" | sudo tee /etc/apt/sources.list.d/newrelic-cli.list
-          sudo apt-get update
-          sudo apt-get install -y nr1
-
-      - name: NR1 version
-        run: |
-          nr1 --version
-          nr1 nerdpack:info || true
-
-      - name: NR1 Nerdpack Build
-        run: nr1 nerdpack:build
-
-      - name: NR1 Nerdpack Validate
-        run: nr1 nerdpack:validate
-
-  node-tooling:
-    name: node 26 tooling
+  release-dry-run:
+    name: release pieces (dry run)
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      checks: write
-      pull-requests: read
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install OSS CLI (no sudo)
+        run: |
+          npm install -g @newrelic/newrelic-oss-cli@0.1.2
+          oss --version
+          oss third-party manifest
+          git status --short
+
+      - name: Bot token can push (dry run)
+        env:
+          GH_TOKEN: ${{ secrets.OPENSOURCE_BOT_TOKEN }}
+        run: |
+          git push --dry-run "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:"$GITHUB_REF_NAME"
+
+      - name: semantic-release v26 (dry run)
+        env:
+          GIT_AUTHOR_NAME: "nr-opensource-bot"
+          GIT_AUTHOR_EMAIL: "opensource+bot@newrelic.com"
+          GIT_COMMITTER_NAME: "nr-opensource-bot"
+          GIT_COMMITTER_EMAIL: "opensource+bot@newrelic.com"
+          GH_TOKEN: ${{ secrets.OPENSOURCE_BOT_TOKEN }}
+        run: npx semantic-release@^26 --dry-run --no-ci --branches "$GITHUB_REF_NAME"
+
+  catalog-target:
+    name: catalog dispatch target
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      USER_NAME: 'x"; echo INJECTED; "'
+    steps:
+      - name: Bot token can see nr1-catalog workflow
+        env:
+          GH_TOKEN: ${{ secrets.OPENSOURCE_BOT_TOKEN }}
+        run: |
+          gh workflow view generate-catalog-pr.yml --repo newrelic/nr1-catalog --ref master | head -20
+
+      - name: Env-passed input stays a literal string
+        run: |
+          echo "user: $USER_NAME"
+
+  eslint-annotations:
+    name: eslint annotations (forced error)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
@@ -94,47 +91,48 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: Run npm test
-        run: npm test
+      - name: Add a lint error
+        run: printf 'const unused = 1;\n' > src/ci-lint-probe.js
 
       - name: Run eslint-check and generate report
-        id: eslint-check
         run: npm run eslint-check -- --output-file eslint_report.json --format json
         continue-on-error: true
 
       - name: Annotate Lint Results
-        uses: ataylorme/eslint-annotate-action@4.0.0
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          report-json: eslint_report.json
-
-      - name: Install OSS CLI
-        run: |
-          sudo npm install -g @newrelic/newrelic-oss-cli
-          oss --version || oss --help | head -5
-
-      - name: semantic-release engine check
-        run: npm view semantic-release@^26 engines --json | tail -5
-
-      - name: Test Default Branch (github-script v9)
-        id: default-branch
         uses: actions/github-script@v9
         with:
           script: |
-            const data = await github.rest.repos.get(context.repo)
-            return data.data && data.data.default_branch === context.ref.split('/').slice(-1)[0]
-
-      - name: Show github-script result
-        run: echo "default-branch result = ${{ steps.default-branch.outputs.result }}"
-
-  legacy-actions:
-    name: validate-nerdpack-action (archived, node12)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repo
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Validate Open Source Files
-        uses: newrelic/validate-nerdpack-action@v1
+            const fs = require('fs');
+            const path = require('path');
+            if (!fs.existsSync('eslint_report.json')) {
+              core.warning('eslint_report.json not found, skipping annotations');
+              return;
+            }
+            const report = JSON.parse(fs.readFileSync('eslint_report.json', 'utf8'));
+            const rows = [];
+            for (const result of report) {
+              const file = path.relative(process.env.GITHUB_WORKSPACE, result.filePath);
+              for (const msg of result.messages) {
+                const props = {
+                  title: msg.ruleId || 'eslint',
+                  file,
+                  startLine: msg.line,
+                  endLine: msg.endLine,
+                  startColumn: msg.column,
+                  endColumn: msg.endColumn,
+                };
+                const annotate = msg.severity === 2 ? core.error : core.warning;
+                annotate(msg.message, props);
+                rows.push([msg.severity === 2 ? 'error' : 'warning', `${file}:${msg.line}`, msg.ruleId || '', msg.message]);
+              }
+            }
+            const errors = report.reduce((n, r) => n + r.errorCount, 0);
+            const warnings = report.reduce((n, r) => n + r.warningCount, 0);
+            core.summary.addHeading('ESLint', 3).addRaw(`${errors} error(s) and ${warnings} warning(s) found`, true);
+            if (rows.length) {
+              core.summary.addTable([
+                [{ data: 'Severity', header: true }, { data: 'Location', header: true }, { data: 'Rule', header: true }, { data: 'Message', header: true }],
+                ...rows,
+              ]);
+            }
+            await core.summary.write();
