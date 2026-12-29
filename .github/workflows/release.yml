@@ -4,11 +4,15 @@ on:
   push:
     branches:
       - main
-  repository_dispatch:
-    types: [semantic-release]
 
+# Pushes and releases authenticate with OPENSOURCE_BOT_TOKEN, so the
+# GITHUB_TOKEN only needs read access.
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 env:
   THIRD_PARTY_GIT_AUTHOR_EMAIL: opensource+bot@newrelic.com
@@ -16,33 +20,31 @@ env:
 
 jobs:
   job-checkout-and-build:
-    # Pinned: the NR1 CLI installer uses apt-key, which ubuntu-latest (26.04) no longer ships.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
-
-      - name: Cache node_modules
-        id: cache-node-modules
-        uses: actions/cache@v3
-        env:
-          cache-name: node-modules
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ env.cache-name }}-
+          node-version: 26
+          cache: npm
 
       - name: Install Dependencies
         run: npm ci
 
       - name: Install NR1 CLI
-        run: curl -s https://cli.nr-ext.net/installer.sh | sudo bash
+        run: |
+          sudo install -m 0755 -d /etc/apt/keyrings
+          curl -fsSL https://cli.nr-ext.net/release.key | sudo gpg --dearmor -o /etc/apt/keyrings/newrelic-cli.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/newrelic-cli.gpg] https://cli.nr-ext.net/deb/ /" | sudo tee /etc/apt/sources.list.d/newrelic-cli.list
+          sudo apt-get update
+          sudo apt-get install -y nr1
+          nr1 --version
 
       - name: NR1 Nerdpack Build
         run: |
@@ -51,37 +53,29 @@ jobs:
 
   job-generate-third-party-notices:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: job-checkout-and-build
     steps:
       # Checkout fetch-depth: 2 because there's a check to see if package.json
       # was updated, and need at least 2 commits for the check to function properly
       - name: Checkout repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
         with:
           fetch-depth: 2
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
-
-      - name: Download Cached Deps
-        id: cache-node-modules
-        uses: actions/cache@v3
-        env:
-          cache-name: node-modules
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ env.cache-name }}-
+          node-version: 26
+          cache: npm
 
       - name: Install Dependencies
         run: npm ci
 
       - name: Install OSS CLI
         run: |
-          sudo npm install -g @newrelic/newrelic-oss-cli
+          npm install -g @newrelic/newrelic-oss-cli@0.1.2
 
       - name: Generate Third Party Notices
         id: generate-notices
@@ -97,9 +91,9 @@ jobs:
           # latest commit where package.json was changed
           LAST_CHANGED_COMMIT=$(git log -1 --format=format:%H --full-diff package.json)
 
-          if [ $LAST_CHANGED_COMMIT = $LATEST_COMMIT ]; then
-            git config user.email "${{ env.THIRD_PARTY_GIT_AUTHOR_EMAIL }}"
-            git config user.name "${{ env.THIRD_PARTY_GIT_AUTHOR_NAME }}"
+          if [ "$LAST_CHANGED_COMMIT" = "$LATEST_COMMIT" ]; then
+            git config user.email "$THIRD_PARTY_GIT_AUTHOR_EMAIL"
+            git config user.name "$THIRD_PARTY_GIT_AUTHOR_NAME"
 
             oss third-party manifest
             oss third-party notices
@@ -108,34 +102,38 @@ jobs:
             git add THIRD_PARTY_NOTICES.md
 
             git commit -m 'chore: update third-party manifest and notices [skip ci]'
-            echo "::set-output name=commit::true"
+            echo "commit=true" >> "$GITHUB_OUTPUT"
           else
             echo "No change in package.json, not regenerating third-party notices"
           fi
 
+      # The token is only used in this step, rather than persisted by checkout
+      # where it would be readable by npm install scripts.
       - name: Push Commit
         if: steps.generate-notices.outputs.commit == 'true'
-        uses: ad-m/github-push-action@v0.6.0
-        with:
-          github_token: ${{ secrets.OPENSOURCE_BOT_TOKEN }}
-          branch: main
+        env:
+          GH_TOKEN: ${{ secrets.OPENSOURCE_BOT_TOKEN }}
+        run: |
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
 
   job-generate-release:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: [job-checkout-and-build, job-generate-third-party-notices]
     steps:
       # Checkout ref: main because previous job committed third_party_notices and
       # we need to checkout main to pick up that commit
       - name: Checkout repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
         with:
           ref: main
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
+          node-version: 26
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -149,4 +147,4 @@ jobs:
           GIT_COMMITTER_NAME: "nr-opensource-bot"
           GIT_COMMITTER_EMAIL: "opensource+bot@newrelic.com"
           GH_TOKEN: ${{ secrets.OPENSOURCE_BOT_TOKEN }}
-        run: npx semantic-release@^18.0.0
+        run: npx semantic-release@^26

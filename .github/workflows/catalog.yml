@@ -25,26 +25,44 @@ on:
 
 permissions:
   contents: read
+
+# Inputs are passed through env rather than interpolated into scripts, so
+# their values can't be interpreted as shell.
+env:
+  APP_NAME: ${{ inputs.appName }}
+  VERSION: ${{ inputs.version }}
+  REF: ${{ inputs.ref }}
+  USER_NAME: ${{ inputs.user }}
+  ACTION: ${{ inputs.action }}
+  URL: ${{ inputs.url }}
+
 jobs:
   job-check-workflow-dispatch-inputs:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - run: |
-          echo "appName: ${{ github.event.inputs.appName }}"
-          echo "version: ${{ github.event.inputs.version }}"
-          echo "ref: ${{ github.event.inputs.ref }}"
-          echo "user: ${{ github.event.inputs.user }}"
-          echo "action: ${{ github.event.inputs.action }}"
-          echo "url: ${{ github.event.inputs.url }}"
+          echo "appName: $APP_NAME"
+          echo "version: $VERSION"
+          echo "ref: $REF"
+          echo "user: $USER_NAME"
+          echo "action: $ACTION"
+          echo "url: $URL"
 
   job-trigger-catalog-workflow:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Invoke nr1-catalog PR workflow
-        uses: benc-uk/workflow-dispatch@v1
-        with:
-          workflow: Generate Catalog PR
-          repo: newrelic/nr1-catalog
-          token: ${{ secrets.OPENSOURCE_BOT_TOKEN }}
-          ref: master
-          inputs: '{ "appName": "${{ github.event.inputs.appName }}", "version": "${{ github.event.inputs.version }}", "ref": "${{ github.event.inputs.ref }}", "user": "${{ github.event.inputs.user }}", "action": "${{ github.event.inputs.action }}", "url": "${{ github.event.inputs.url }}" }'
+        env:
+          GH_TOKEN: ${{ secrets.OPENSOURCE_BOT_TOKEN }}
+        run: |
+          gh workflow run generate-catalog-pr.yml \
+            --repo newrelic/nr1-catalog \
+            --ref master \
+            -f appName="$APP_NAME" \
+            -f version="$VERSION" \
+            -f ref="$REF" \
+            -f user="$USER_NAME" \
+            -f action="$ACTION" \
+            -f url="$URL"
